@@ -1,5 +1,5 @@
 # Contesto bot-iptv
-Commit: 4b191d33dd41966bb56e883f208f35ee747648c3
+Commit: edcbf06332bf65577efa10fd08ecf97f8b4b367b
 
 ## bot.py
 
