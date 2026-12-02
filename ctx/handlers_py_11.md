@@ -1,32 +1,6 @@
-# handlers.py — parte 11/23
+# handlers.py — parte 11/22
 
 ```
-@admin_router.callback_query(F.data == "a:users")
-async def cb_users(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="utenti")
-    await _edit(cb.message, "Chi vuoi cercare? Mandami ID o @username." + HINT,
-                kb.nav("a:menu"))
-
-@admin_router.callback_query(F.data == "a:revoca")
-async def cb_revoca(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="revoca")
-    await _edit(cb.message, "Quale assegnazione vuoi revocare? Mandami il numero "
-                            "(lo trovi in Assegnazioni)." + HINT, kb.nav("a:hist"))
-
-@admin_router.callback_query(F.data == "a:reset")
-async def cb_reset(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="reset")
-    await _edit(cb.message, "A chi vuoi azzerare l'attesa? Mandami ID, @username "
-                            "o inoltra un suo messaggio." + HINT, kb.nav("a:menu"))
-
-@admin_router.callback_query(F.data == "a:admin_add")
-async def cb_admin_add(cb: CallbackQuery, state: FSMContext):
     await cb.answer()
     await state.set_state(Ask.wait)
     await state.update_data(action="admin_add")
@@ -151,4 +125,30 @@ async def cb_orario_flag(cb: CallbackQuery):
     await db.set_setting(chiave, "0" if cur else "1")
     await db.log(cb.from_user.id, "silenzio",
                  f"{chiave} {'spento' if cur else 'acceso'}")
+    await cb.answer("Spento" if cur else "Acceso")
+    await _mostra_fascia(cb.message, edit=True)
+
+async def _salva_orario(msg, state, chiave):
+    valore = orario.normalizza(msg.text or "")
+    if not valore:
+        return await msg.answer("Orario non valido. Formato: 00:00",
+                                reply_markup=kb.nav("a:orario"))
+    await db.set_setting(chiave, valore)
+    await state.clear()
+    acceso, da, a = await orario.impostazioni()
+    avviso = orario._valida(da, a)
+    testo = await _fascia_testo()
+    if avviso:
+        testo = f"⚠️ {avviso}\n\n{testo}"
+    await msg.answer(testo, reply_markup=await _fascia_kbd())
+
+@admin_router.message(SetTxt.sil_da)
+async def set_sil_da(msg: Message, state: FSMContext):
+    await _salva_orario(msg, state, "silenzio_da")
+
+@admin_router.message(SetTxt.sil_a)
+async def set_sil_a(msg: Message, state: FSMContext):
+    await _salva_orario(msg, state, "silenzio_a")
+
+# ==================== FRASI PER L'UTENTE ====================
 ```

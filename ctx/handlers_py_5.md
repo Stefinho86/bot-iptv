@@ -1,4 +1,4 @@
-# handlers.py — parte 5/23
+# handlers.py — parte 5/22
 
 ```
             testo = primo.get("joke") or primo.get("text") or ""

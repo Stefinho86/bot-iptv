@@ -1,32 +1,6 @@
-# handlers.py — parte 14/23
+# handlers.py — parte 14/22
 
 ```
-        [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
-    ])
-
-@admin_router.callback_query(F.data == "a:joke")
-async def cb_joke(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.clear()
-    await _edit(cb.message, await _joke_text(), await _joke_kb())
-
-@admin_router.callback_query(F.data.startswith("j:"))
-async def cb_joke_act(cb: CallbackQuery, state: FSMContext):
-    cosa = cb.data.split(":")[1]
-    if cosa == "toggle":
-        await cb.answer("Aggiornato")
-        cur = await db.get_int("joke_on")
-        await db.set_setting("joke_on", "0" if cur else "1")
-        return await _edit(cb.message, await _joke_text(), await _joke_kb())
-    if cosa == "prova":
-        await cb.answer("Eccola")
-        battuta = await _barzelletta()
-        coda = _fmt(await db.get_setting("joke_testo"),
-                    name=_esc(cb.from_user.first_name or "bello"))
-        return await _edit(cb.message, f"{battuta}\n\n{coda}\n\n—————\n{await _joke_text()}",
-                           await _joke_kb())
-    if cosa == "testo":
-        await cb.answer()
         await state.set_state(SetTxt.joke_testo)
         return await _edit(cb.message, "Mandami la frase finale della barzelletta.\n\n"
                                        "Segnaposto: <code>{name}</code> (nome di chi ha taggato)."
@@ -151,4 +125,30 @@ PROMPT = {
     "stalker": (Add.s_portal,
                 "Mandami indirizzo e porta del portale.\n\n"
                 "Esempio: <code>http://host:8080/c/</code>\n"
+                "Per più liste: portale e MAC, una lista ogni due righe, "
+                "separate da una riga vuota."),
+}
+
+@admin_router.callback_query(F.data == "a:cancel")
+async def add_cancel(cb: CallbackQuery, state: FSMContext):
+    await cb.answer("Annullato")
+    _pulisci(cb.from_user.id)
+    await state.clear()
+    await _edit(cb.message, await _quadro(await db.stats()), await kb.admin_menu())
+
+@admin_router.callback_query(F.data.startswith("a:b:"))
+async def cb_back(cb: CallbackQuery, state: FSMContext):
+    dest = cb.data.split(":", 2)[2]
+    await cb.answer("Indietro")
+    if dest == "menu":
+        _pulisci(cb.from_user.id)
+        await state.clear()
+        return await _edit(cb.message, await _quadro(await db.stats()),
+                           await kb.admin_menu())
+    if dest == "kinds":
+        _pulisci(cb.from_user.id)
+        await state.clear()
+        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
+    if dest == "set":
+        await state.clear()
 ```

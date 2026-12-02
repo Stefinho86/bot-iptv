@@ -1,4 +1,4 @@
-# handlers.py — parte 6/23
+# handlers.py — parte 6/22
 
 ```
             errore = await _pubblica(msg, "Nessun utente normale registrato.",

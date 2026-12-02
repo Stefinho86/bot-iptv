@@ -1,32 +1,6 @@
-# handlers.py — parte 13/23
+# handlers.py — parte 13/22
 
 ```
-                     reply_markup=await _frasi_kb())
-
-# ==================== PUNIZIONE MANCATO RINGRAZIAMENTO ====================
-PUN_HINT = ("\n\nSegnaposto: <code>{user}</code> menzione dell'utente, <code>{name}</code> "
-            "nome, <code>{id}</code> ID, <code>{minuti}</code> minuti, "
-            "<code>{punizione}</code> punizione, <code>{lista}</code> numero lista, "
-            "<code>{quando}</code> data e ora.")
-
-async def _pun_text():
-    punizione = _esc(await db.get_setting("punizione"))
-    gruppo = await db.get_setting("pun_gruppo")
-    admin = await db.get_setting("pun_admin")
-    destinatari = set(config.SUPER_ADMINS)
-    for r in await db.all_admins():
-        destinatari.add(r["user_id"])
-    return ("<b>⚖️ Punizione per mancato ringraziamento</b>\n\n"
-            "Allo scadere dei minuti il bot non lancia comandi a bot esterni: avvisa nel "
-            "gruppo l'utente e manda un privato a tutti gli admin e superadmin, che "
-            "applicano la punizione a mano.\n\n"
-            f"<b>Punizione impostata</b>\n{punizione}\n\n"
-            f"<b>Messaggio nel gruppo</b>\n{gruppo}\n\n"
-            f"<b>Messaggio agli admin</b>\n{admin}\n\n"
-            f"Destinatari del privato: <b>{len(destinatari)}</b> admin e superadmin.")
-
-async def _pun_kb():
-    return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="✏️ Cambia punizione", callback_data="pun:azione")],
         [InlineKeyboardButton(text="✏️ Messaggio nel gruppo", callback_data="pun:gruppo")],
         [InlineKeyboardButton(text="✏️ Messaggio agli admin", callback_data="pun:admin")],
@@ -151,4 +125,30 @@ async def _joke_kb():
         [InlineKeyboardButton(text="🌐 Servizio esterno", callback_data="j:api")],
         [InlineKeyboardButton(text="🎲 Prova ora", callback_data="j:prova")],
         [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:set")],
+        [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
+    ])
+
+@admin_router.callback_query(F.data == "a:joke")
+async def cb_joke(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.clear()
+    await _edit(cb.message, await _joke_text(), await _joke_kb())
+
+@admin_router.callback_query(F.data.startswith("j:"))
+async def cb_joke_act(cb: CallbackQuery, state: FSMContext):
+    cosa = cb.data.split(":")[1]
+    if cosa == "toggle":
+        await cb.answer("Aggiornato")
+        cur = await db.get_int("joke_on")
+        await db.set_setting("joke_on", "0" if cur else "1")
+        return await _edit(cb.message, await _joke_text(), await _joke_kb())
+    if cosa == "prova":
+        await cb.answer("Eccola")
+        battuta = await _barzelletta()
+        coda = _fmt(await db.get_setting("joke_testo"),
+                    name=_esc(cb.from_user.first_name or "bello"))
+        return await _edit(cb.message, f"{battuta}\n\n{coda}\n\n—————\n{await _joke_text()}",
+                           await _joke_kb())
+    if cosa == "testo":
+        await cb.answer()
 ```

@@ -1,4 +1,4 @@
-# handlers.py — parte 2/23
+# handlers.py — parte 2/22
 
 ```
     joke_testo = State()

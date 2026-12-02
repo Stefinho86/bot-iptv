@@ -1,4 +1,4 @@
-# handlers.py — parte 1/23
+# handlers.py — parte 1/22
 
 ```
 import asyncio

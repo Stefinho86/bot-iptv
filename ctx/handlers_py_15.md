@@ -1,32 +1,6 @@
-# handlers.py — parte 15/23
+# handlers.py — parte 15/22
 
 ```
-                "Per più liste: portale e MAC, una lista ogni due righe, "
-                "separate da una riga vuota."),
-}
-
-@admin_router.callback_query(F.data == "a:cancel")
-async def add_cancel(cb: CallbackQuery, state: FSMContext):
-    await cb.answer("Annullato")
-    _pulisci(cb.from_user.id)
-    await state.clear()
-    await _edit(cb.message, await _quadro(await db.stats()), await kb.admin_menu())
-
-@admin_router.callback_query(F.data.startswith("a:b:"))
-async def cb_back(cb: CallbackQuery, state: FSMContext):
-    dest = cb.data.split(":", 2)[2]
-    await cb.answer("Indietro")
-    if dest == "menu":
-        _pulisci(cb.from_user.id)
-        await state.clear()
-        return await _edit(cb.message, await _quadro(await db.stats()),
-                           await kb.admin_menu())
-    if dest == "kinds":
-        _pulisci(cb.from_user.id)
-        await state.clear()
-        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
-    if dest == "set":
-        await state.clear()
         return await _edit(cb.message, "Impostazioni", await _settings_kb())
     if dest == "hist":
         await state.clear()
@@ -151,4 +125,30 @@ async def add_x_server(msg: Message, state: FSMContext):
     if len(fatte) > 1:
         return await _mostra_multiplo(msg, state, "xtream", fatte)
     if len(fatte) == 1:
+        return await _ask_confirm(msg, state, fatte[0])
+    s = testo.strip()
+    if not s.startswith("http"):
+        s = "http://" + s
+    if not re.match(r"^https?://[^\s/]+", s):
+        return await msg.answer("Indirizzo non valido. Esempio: http://host:8080",
+                                reply_markup=kb.nav("a:add"))
+    await state.update_data(server=s.rstrip("/"))
+    await state.set_state(Add.x_user)
+    await msg.answer("Ora l'utente.", reply_markup=kb.nav("a:b:xserver"))
+
+@admin_router.message(Add.x_user, F.text)
+async def add_x_user(msg: Message, state: FSMContext):
+    u = (msg.text or "").strip()
+    if not u or " " in u:
+        return await msg.answer("Utente non valido: niente spazi.",
+                                reply_markup=kb.nav("a:b:xserver"))
+    await state.update_data(username=u)
+    await state.set_state(Add.x_pass)
+    await msg.answer("Ora la password.", reply_markup=kb.nav("a:b:xuser"))
+
+@admin_router.message(Add.x_pass, F.text)
+async def add_x_pass(msg: Message, state: FSMContext):
+    p = (msg.text or "").strip()
+    if not p or " " in p:
+        return await msg.answer("Password non valida: niente spazi.",
 ```

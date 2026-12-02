@@ -1,4 +1,4 @@
-# handlers.py — parte 8/23
+# handlers.py — parte 8/22
 
 ```
 
@@ -112,43 +112,43 @@ async def cb_get(cb: CallbackQuery, bot: Bot):
 
 @user_router.message(Ringrazia())
 async def thanks(msg: Message, bot: Bot):
-    if await _silenzio_totale():
+    if await db.get_int("enabled") == 0:
         return
     row = await db.ultima_non_ringraziata(msg.from_user.id)
     if not row:
-        return
-    dorme = await orario.attiva()
-    if dorme and not await orario.consenti("sil_g_ringraziamenti"):
         return
     aid = await db.mark_thanked(msg.from_user.id)
     if not aid:
         return
     await db.log(msg.from_user.id, "thanks", f"lista {row['list_id']}")
-    nome = msg.from_user.first_name or "utente"
-    testo = _fmt(await db.get_setting("ph_ok"),
-                 name=_esc(nome), bot=await _bot_tag(bot))
-    if dorme:
-        if not await orario.consenti("sil_p_conferme"):
-            return
-        try:
-            await bot.send_message(msg.from_user.id, testo,
-                                   link_preview_options=NO_PREVIEW)
-        except Exception:
-            pass
+    if not await orario.consenti("sil_g_ringraziamenti"):
         return
-    try:
-        await msg.reply(testo, link_preview_options=NO_PREVIEW)
-    except Exception:
-        pass
+    if not await orario.consenti("sil_p_conferme"):
+        return
+    nome = msg.from_user.first_name or "utente"
+    testo = _fmt(await db.get_setting("ph_ok"), name=_esc(nome), bot=await _bot_tag(bot))
+    await _rispondi(msg, testo)
 
-async def _avvio_consegna(msg: Message, user, bot: Bot, adm: bool):
-    """Unico ingresso alle consegne. In privato applica le regole della fascia."""
+@user_router.message(Command("lista"))
+async def cmd_lista(msg: Message, bot: Bot):
     if msg.chat.type != "private":
+        if await _silenzio_totale():
+            return
+        if await orario.attiva():
+            if not await orario.consenti("sil_g_liste"):
+                return
+            if not await orario.consenti("sil_g_barzellette"):
+                return await _vai_privato(msg, bot, battuta=False)
+            return await _vai_privato(msg, bot)
         return await _vai_privato(msg, bot)
-    if await _silenzio_totale() and not adm:
-        return await msg.answer("🔕 Silenzio totale. Riprova più tardi.")
-    if adm:
-        return await deliver(msg, user, bot, adm)
-    if await orario.attiva():
-        _acceso, _da, a = await orario.impostazioni()
+    await _avvio_consegna(msg, msg.from_user, bot, await kb.is_admin_event(msg))
+
+@user_router.message(Trigger(), F.text | F.photo | F.document)
+async def mention_any(msg: Message, bot: Bot):
+    if msg.chat.type == "private":
+        return await _avvio_consegna(msg, msg.from_user, bot,
+                                     await kb.is_admin_event(msg))
+
+    testo = msg.text or msg.caption or ""
+    ha_attesa = bool(await db.ultima_non_ringraziata(msg.from_user.id))
 ```

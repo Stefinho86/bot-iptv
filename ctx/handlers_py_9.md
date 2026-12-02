@@ -1,34 +1,6 @@
-# handlers.py — parte 9/23
+# handlers.py — parte 9/22
 
 ```
-        if not await orario.consenti("sil_p_libere"):
-            return await msg.answer(f"🌙 Fascia silenzio fino alle {a}. Riprova dopo.")
-        if not await orario.consenti("sil_p_liste"):
-            return await msg.answer(f"🌙 Fascia silenzio fino alle {a}: consegne sospese.")
-    return await deliver(msg, user, bot, adm)
-
-@user_router.message(Command("lista"))
-async def cmd_lista(msg: Message, bot: Bot):
-    if msg.chat.type != "private":
-        if await _silenzio_totale():
-            return
-        if await orario.attiva():
-            if not await orario.consenti("sil_g_liste"):
-                return
-            if not await orario.consenti("sil_g_barzellette"):
-                return await _vai_privato(msg, bot, battuta=False)
-            return await _vai_privato(msg, bot)
-        return await _vai_privato(msg, bot)
-    await _avvio_consegna(msg, msg.from_user, bot, await kb.is_admin_event(msg))
-
-@user_router.message(Trigger(), F.text | F.photo | F.document)
-async def mention_any(msg: Message, bot: Bot):
-    if msg.chat.type == "private":
-        return await _avvio_consegna(msg, msg.from_user, bot,
-                                     await kb.is_admin_event(msg))
-
-    testo = msg.text or msg.caption or ""
-    ha_attesa = bool(await db.ultima_non_ringraziata(msg.from_user.id))
     esito = await classificatore.classifica(msg, bot, testo, ha_attesa)
     dorme = await orario.attiva()
     adm = await kb.is_admin_event(msg)
@@ -76,22 +48,24 @@ async def mention_any(msg: Message, bot: Bot):
 async def _controlla_ringraziamento(bot, uid, aid, minuti, nome, username):
     try:
         await asyncio.sleep(max(1, minuti) * 60)
+        if not await orario.consenti("sil_n_punizioni"):
+            while await orario.attiva():
+                await asyncio.sleep(60)
         row = await db.get_assignment(aid)
         if not row or row["thanked_at"] or row["revoked"]:
             return
         await db.log(uid, "thanks_miss", f"lista {row['list_id']}")
-        await _avvisa_punizione(bot, uid, row, minuti, nome, username)
         if not await orario.consenti("sil_n_avvisi"):
+            await db.log(uid, "pun_saltata", f"lista {row['list_id']}")
             return
-        frase = _fmt(await db.get_setting("ph_ko"),
-                     name=_esc(nome), bot=await _bot_tag(bot))
+        await _avvisa_punizione(bot, uid, row, minuti, nome, username)
+        frase = _fmt(await db.get_setting("ph_ko"), name=_esc(nome), bot=await _bot_tag(bot))
         try:
             await bot.send_message(uid, frase, link_preview_options=NO_PREVIEW)
         except Exception:
             pass
     except Exception as e:
         print(f"controlla_ringraziamento: {type(e).__name__}: {e}")
-
 async def _avvisa_punizione(bot, uid, row, minuti, nome, username):
     """Nessun comando a bot esterni: avviso nel gruppo + privato a tutti gli admin."""
     if not await orario.consenti("sil_n_punizioni"):
@@ -151,4 +125,30 @@ async def deliver(msg, user, bot, adm=False, dove=None):
         if dove:
             return await bot.send_photo(dove, FSInputFile(path), caption=caption,
                                         link_preview_options=NO_PREVIEW)
+        return await msg.answer_photo(FSInputFile(path), caption=caption,
+                                      link_preview_options=NO_PREVIEW)
+
+    if await db.get_int("enabled") == 0 and not adm:
+        return await _say("Bot momentaneamente spento. Riprova più tardi.")
+    await db.touch_user(uid, user.username, user.full_name)
+    u = await db.get_user(uid)
+    if u and u["banned"]:
+        return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
+    if not adm and not await kb.member_ok(bot, uid):
+        return await _say(await kb.not_member_text(), await kb.join_kb())
+    if uid in BUSY:
+        return await _say("Sto già preparando la tua lista, attendi.")
+    BUSY.add(uid)
+    try:
+        u = await db.get_user(uid)
+        if u and u["banned"]:
+            return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
+
+        days = await db.get_int("cooldown_days")
+        if not adm and u and u["next_available"]:
+            nxt = u["next_available"]
+            if dt.datetime.now(dt.timezone.utc) < nxt:
+                left = nxt - dt.datetime.now(dt.timezone.utc)
+                txt = _fmt(await db.get_setting("deny_text"),
+                           when=_ora(nxt, "%d/%m/%Y alle %H:%M"),
 ```

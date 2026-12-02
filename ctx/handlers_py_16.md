@@ -1,32 +1,6 @@
-# handlers.py — parte 16/23
+# handlers.py — parte 16/22
 
 ```
-        return await _ask_confirm(msg, state, fatte[0])
-    s = testo.strip()
-    if not s.startswith("http"):
-        s = "http://" + s
-    if not re.match(r"^https?://[^\s/]+", s):
-        return await msg.answer("Indirizzo non valido. Esempio: http://host:8080",
-                                reply_markup=kb.nav("a:add"))
-    await state.update_data(server=s.rstrip("/"))
-    await state.set_state(Add.x_user)
-    await msg.answer("Ora l'utente.", reply_markup=kb.nav("a:b:xserver"))
-
-@admin_router.message(Add.x_user, F.text)
-async def add_x_user(msg: Message, state: FSMContext):
-    u = (msg.text or "").strip()
-    if not u or " " in u:
-        return await msg.answer("Utente non valido: niente spazi.",
-                                reply_markup=kb.nav("a:b:xserver"))
-    await state.update_data(username=u)
-    await state.set_state(Add.x_pass)
-    await msg.answer("Ora la password.", reply_markup=kb.nav("a:b:xuser"))
-
-@admin_router.message(Add.x_pass, F.text)
-async def add_x_pass(msg: Message, state: FSMContext):
-    p = (msg.text or "").strip()
-    if not p or " " in p:
-        return await msg.answer("Password non valida: niente spazi.",
                                 reply_markup=kb.nav("a:b:xuser"))
     d = await state.get_data()
     if not d.get("server") or not d.get("username"):
@@ -151,4 +125,30 @@ async def add_confirm(cb: CallbackQuery, state: FSMContext):
         lid = await db.add_list(item["kind"], item["payload"],
                                 item.get("label") or "-", cb.from_user.id)
         await db.set_test(lid, True, res.note)
+        await db.log(cb.from_user.id, "add", f"{lid} {item['kind']}")
+        return await _edit(cb.message,
+                           f"Salvata-lista #{lid} ({item['kind']}).\nTest superato.",
+                           await kb.admin_menu())
+    # test fallito: si resta in Add.confirm, così puoi rimandare la lista o forzare
+    await state.update_data(kind=item["kind"])
+    await state.set_state(Add.confirm)
+    await _edit(cb.message,
+                f"Test <b>non superato</b>: {res.note}\n\n{preview(item)}\n\n"
+                f"Vuoi inserirla ugualmente?",
+                kb.force(cid, f"a:b:{item['kind']}"))
+
+@admin_router.callback_query(F.data.startswith("a:force:"))
+async def add_force(cb: CallbackQuery, state: FSMContext):
+    cid = cb.data.split(":")[2]
+    item = TMP.pop(cid, None)
+    if not item:
+        await state.clear()
+        return await cb.answer("Anteprima scaduta", show_alert=True)
+    await cb.answer()
+    await state.clear()
+    lid = await db.add_list(item["kind"], item["payload"],
+                            item.get("label") or "-", cb.from_user.id)
+    await db.set_test(lid, False, "inserita senza test superato")
+    await db.log(cb.from_user.id, "add", f"{lid} {item['kind']} forzata")
+    await _edit(cb.message,
 ```

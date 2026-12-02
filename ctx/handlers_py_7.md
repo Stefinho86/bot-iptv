@@ -1,4 +1,4 @@
-# handlers.py — parte 7/23
+# handlers.py — parte 7/22
 
 ```
             return f"⏳ mancano {max(1, int(manca // 60))}m"

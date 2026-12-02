@@ -1,32 +1,6 @@
-# handlers.py — parte 10/23
+# handlers.py — parte 10/22
 
 ```
-        return await msg.answer_photo(FSInputFile(path), caption=caption,
-                                      link_preview_options=NO_PREVIEW)
-
-    if await db.get_int("enabled") == 0 and not adm:
-        return await _say("Bot momentaneamente spento. Riprova più tardi.")
-    await db.touch_user(uid, user.username, user.full_name)
-    u = await db.get_user(uid)
-    if u and u["banned"]:
-        return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
-    if not adm and not await kb.member_ok(bot, uid):
-        return await _say(await kb.not_member_text(), await kb.join_kb())
-    if uid in BUSY:
-        return await _say("Sto già preparando la tua lista, attendi.")
-    BUSY.add(uid)
-    try:
-        u = await db.get_user(uid)
-        if u and u["banned"]:
-            return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
-
-        days = await db.get_int("cooldown_days")
-        if not adm and u and u["next_available"]:
-            nxt = u["next_available"]
-            if dt.datetime.now(dt.timezone.utc) < nxt:
-                left = nxt - dt.datetime.now(dt.timezone.utc)
-                txt = _fmt(await db.get_setting("deny_text"),
-                           when=_ora(nxt, "%d/%m/%Y alle %H:%M"),
                            left=_human(left),
                            name=_esc(user.first_name or "utente"))
                 return await _say(txt)
@@ -151,4 +125,30 @@ async def cb_reload(cb: CallbackQuery, bot: Bot):
     await avvisa_admin(bot, solo=destinatario)
     await _edit(cb.message, "Bot ricaricato.\n\nPannello:", await kb.admin_menu())
 
+@admin_router.callback_query(F.data == "a:users")
+async def cb_users(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.set_state(Ask.wait)
+    await state.update_data(action="utenti")
+    await _edit(cb.message, "Chi vuoi cercare? Mandami ID o @username." + HINT,
+                kb.nav("a:menu"))
+
+@admin_router.callback_query(F.data == "a:revoca")
+async def cb_revoca(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.set_state(Ask.wait)
+    await state.update_data(action="revoca")
+    await _edit(cb.message, "Quale assegnazione vuoi revocare? Mandami il numero "
+                            "(lo trovi in Assegnazioni)." + HINT, kb.nav("a:hist"))
+
+@admin_router.callback_query(F.data == "a:reset")
+async def cb_reset(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.set_state(Ask.wait)
+    await state.update_data(action="reset")
+    await _edit(cb.message, "A chi vuoi azzerare l'attesa? Mandami ID, @username "
+                            "o inoltra un suo messaggio." + HINT, kb.nav("a:menu"))
+
+@admin_router.callback_query(F.data == "a:admin_add")
+async def cb_admin_add(cb: CallbackQuery, state: FSMContext):
 ```

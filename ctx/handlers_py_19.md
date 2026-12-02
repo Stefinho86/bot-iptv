@@ -1,32 +1,6 @@
-# handlers.py — parte 19/23
+# handlers.py — parte 19/22
 
 ```
-        bottoni.append([InlineKeyboardButton(
-            text=f"{segno} #{n} {etichetta[:24]}",
-            callback_data=f"a:dtg:{r['id']}:{kind or 'all'}:{page}")])
-    nav = []
-    nav.append(InlineKeyboardButton(
-        text="◀️" if page > 0 else "·",
-        callback_data=f"a:fp:{kind or 'all'}:{max(0, page - 1)}"))
-    nav.append(InlineKeyboardButton(text=f"{page + 1}/{pagine}", callback_data="a:noop"))
-    nav.append(InlineKeyboardButton(
-        text="▶️" if (page + 1) * per_page < tot else "·",
-        callback_data=f"a:fp:{kind or 'all'}:{min(pagine - 1, page + 1)}"))
-    coda = []
-    if sel:
-        coda.append([InlineKeyboardButton(
-            text=f"🗑 ELIMINA SELEZIONATE ({len(sel)})",
-            callback_data=f"a:ddel:{kind or 'all'}:{page}")])
-    coda.append([InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:free")])
-    coda.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
-    await _mostra(cb, "\n\n".join(blocchi),
-                  InlineKeyboardMarkup(inline_keyboard=[nav] + bottoni + coda))
-
-@admin_router.callback_query(F.data.in_({"a:freem3u", "a:freextream",
-                                         "a:freestalker", "a:freeall"}))
-async def cb_free_kind(cb: CallbackQuery):
-    await cb.answer()
-    kind = {"a:freem3u": "m3u", "a:freextream": "xtream",
             "a:freestalker": "stalker", "a:freeall": None}[cb.data]
     await _show_free(cb, kind, 0)
 
@@ -151,4 +125,30 @@ async def revoke_cb(cb: CallbackQuery):
 
 @admin_router.message(Command("revoca"))
 async def revoca_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        row = await db.revoke(int(p[1])) if p[1].isdigit() else None
+        return await msg.answer("Revocata." if row else "ID assegnazione non valido.",
+                                reply_markup=await kb.admin_menu())
+    await state.set_state(Ask.wait)
+    await state.update_data(action="revoca")
+    await msg.answer("Quale assegnazione vuoi revocare? Mandami il numero "
+                     "(lo trovi con /assegnazioni)." + HINT, reply_markup=kb.nav("a:hist"))
+
+# ==================== UTENTI ====================
+@admin_router.message(Command("utenti"))
+async def users_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        return await _show_users(msg, p[1])
+    await state.set_state(Ask.wait)
+    await state.update_data(action="utenti")
+    await msg.answer("Chi vuoi cercare? Mandami ID o @username." + HINT,
+                     reply_markup=kb.nav("a:menu"))
+
+async def _show_users(msg, q):
+    rows = await db.find_users(q)
+    if not rows:
 ```
