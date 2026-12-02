@@ -1,6 +1,36 @@
-# handlers.py — parte 20/22
+# handlers.py — parte 20/23
 
 ```
+
+
+@admin_router.message(Command("revoca"))
+async def revoca_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        row = await db.revoke(int(p[1])) if p[1].isdigit() else None
+        return await msg.answer("Revocata." if row else "ID assegnazione non valido.",
+                                reply_markup=await kb.admin_menu())
+    await state.set_state(Ask.wait)
+    await state.update_data(action="revoca")
+    await msg.answer("Quale assegnazione vuoi revocare? Mandami il numero "
+                     "(lo trovi con /assegnazioni)." + HINT, reply_markup=kb.nav("a:hist"))
+
+# ==================== UTENTI ====================
+@admin_router.message(Command("utenti"))
+async def users_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        return await _show_users(msg, p[1])
+    await state.set_state(Ask.wait)
+    await state.update_data(action="utenti")
+    await msg.answer("Chi vuoi cercare? Mandami ID o @username." + HINT,
+                     reply_markup=kb.nav("a:menu"))
+
+async def _show_users(msg, q):
+    rows = await db.find_users(q)
+    if not rows:
         return await msg.answer("Nessun utente trovato.",
                                 reply_markup=kb.nav("a:menu"))
     for r in rows:
@@ -121,34 +151,4 @@ async def _del_by(msg, raw):
     await db.log(msg.from_user.id, "admin_del", str(uid or nome))
     await msg.answer(f"{uid or '@' + nome} non è più amministratore.",
                      reply_markup=await kb.admin_menu())
-
-@admin_router.message(Command("admin_add"))
-async def admin_add(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    if len(p) > 1:
-        return await _add_by(msg, p[1])
-    await state.set_state(Ask.wait)
-    await state.update_data(action="admin_add")
-    await msg.answer("Chi vuoi aggiungere come amministratore?\n\n"
-                     "Mandami lo @username: funziona anche se non ha mai scritto al bot.\n"
-                     "In alternativa l'ID numerico o un messaggio inoltrato." + HINT,
-                     reply_markup=kb.nav("a:menu"))
-
-@admin_router.message(Command("admin_del"))
-async def admin_del(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    if len(p) > 1:
-        return await _del_by(msg, p[1])
-    await state.set_state(Ask.wait)
-    await state.update_data(action="admin_del")
-    await msg.answer("Chi vuoi rimuovere dagli amministratori? Mandami ID, @username "
-                     "o inoltra un suo messaggio." + HINT, reply_markup=kb.nav("a:menu"))
-
-async def _show_admins(cb):
-    righe = await db.all_admins()
-    nomi = await db.list_admin_names()
-    proprietari = sorted(config.SUPER_ADMINS)
-    altri = [r for r in righe if r["user_id"] not in config.SUPER_ADMINS]
 ```

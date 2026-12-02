@@ -1,6 +1,59 @@
-# handlers.py — parte 12/22
+# handlers.py — parte 12/23
 
 ```
+@admin_router.callback_query(F.data == "o:da")
+async def cb_orario_da(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    _acceso, da, _a = await orario.impostazioni()
+    await state.set_state(SetTxt.sil_da)
+    await _edit(cb.message, f"Inizio della fascia. Attuale: <b>{da}</b>\n\n"
+                            f"Mandami l'ora nel formato <code>00:00</code> (ora di Roma)." + HINT,
+                kb.nav("a:orario"))
+
+@admin_router.callback_query(F.data == "o:a")
+async def cb_orario_a(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    _acceso, _da, a = await orario.impostazioni()
+    await state.set_state(SetTxt.sil_a)
+    await _edit(cb.message, f"Fine della fascia. Attuale: <b>{a}</b>\n\n"
+                            f"Mandami l'ora nel formato <code>07:00</code> (ora di Roma)." + HINT,
+                kb.nav("a:orario"))
+
+@admin_router.callback_query(F.data.startswith("o:f:"))
+async def cb_orario_flag(cb: CallbackQuery):
+    chiave = (cb.data or "").split(":", 2)[2]
+    if chiave not in orario.CHIAVI:
+        return await cb.answer("Voce sconosciuta", show_alert=True)
+    cur = await db.get_int(chiave)
+    await db.set_setting(chiave, "0" if cur else "1")
+    await db.log(cb.from_user.id, "silenzio",
+                 f"{chiave} {'spento' if cur else 'acceso'}")
+    await cb.answer("Spento" if cur else "Acceso")
+    await _mostra_fascia(cb.message, edit=True)
+
+async def _salva_orario(msg, state, chiave):
+    valore = orario.normalizza(msg.text or "")
+    if not valore:
+        return await msg.answer("Orario non valido. Formato: 00:00",
+                                reply_markup=kb.nav("a:orario"))
+    await db.set_setting(chiave, valore)
+    await state.clear()
+    acceso, da, a = await orario.impostazioni()
+    avviso = orario._valida(da, a)
+    testo = await _fascia_testo()
+    if avviso:
+        testo = f"⚠️ {avviso}\n\n{testo}"
+    await msg.answer(testo, reply_markup=await _fascia_kbd())
+
+@admin_router.message(SetTxt.sil_da)
+async def set_sil_da(msg: Message, state: FSMContext):
+    await _salva_orario(msg, state, "silenzio_da")
+
+@admin_router.message(SetTxt.sil_a)
+async def set_sil_a(msg: Message, state: FSMContext):
+    await _salva_orario(msg, state, "silenzio_a")
+
+# ==================== FRASI PER L'UTENTE ====================
 FRASI = {
     "wel": ("👋 Benvenuto", SetTxt.welcome, "welcome", "{name} {days}",
             "nome dell'utente", "giorni di attesa"),
@@ -98,57 +151,4 @@ async def cb_frase(cb: CallbackQuery, state: FSMContext):
 @admin_router.message(StateFilter(
     SetTxt.welcome, SetTxt.consegna, SetTxt.richiesta, SetTxt.ok, SetTxt.ko,
     SetTxt.deny, SetTxt.not_member, SetTxt.nolist, SetTxt.broken,
-    SetTxt.privato, SetTxt.reclamo))
-async def set_frase(msg: Message, state: FSMContext):
-    stato = await state.get_state()
-    setting = None
-    for _chiave, (_e, s, k, *_r) in FRASI.items():
-        if s.state == stato:
-            setting = k
-            break
-    if not setting:
-        await state.clear()
-        return await msg.answer("Frase non riconosciuta, riapri le impostazioni.",
-                                reply_markup=await kb.admin_menu())
-    if not (msg.text or "").strip():
-        return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:frasi"))
-    await db.set_setting(setting, msg.html_text)
-    await state.clear()
-    await msg.answer("Frase aggiornata.", reply_markup=await _frasi_kb())
-
-@admin_router.message(SetTxt.minuti)
-async def set_minuti(msg: Message, state: FSMContext):
-    n = (msg.text or "").strip()
-    if not n.isdigit() or int(n) < 1:
-        return await msg.answer("Serve un numero di minuti maggiore di zero.",
-                                reply_markup=kb.nav("a:frasi"))
-    await db.set_setting("thanks_min", n)
-    await state.clear()
-    await msg.answer(f"Tempo di ringraziamento impostato a {n} minuti.",
-                     reply_markup=await _frasi_kb())
-
-# ==================== PUNIZIONE MANCATO RINGRAZIAMENTO ====================
-PUN_HINT = ("\n\nSegnaposto: <code>{user}</code> menzione dell'utente, <code>{name}</code> "
-            "nome, <code>{id}</code> ID, <code>{minuti}</code> minuti, "
-            "<code>{punizione}</code> punizione, <code>{lista}</code> numero lista, "
-            "<code>{quando}</code> data e ora.")
-
-async def _pun_text():
-    punizione = _esc(await db.get_setting("punizione"))
-    gruppo = await db.get_setting("pun_gruppo")
-    admin = await db.get_setting("pun_admin")
-    destinatari = set(config.SUPER_ADMINS)
-    for r in await db.all_admins():
-        destinatari.add(r["user_id"])
-    return ("<b>⚖️ Punizione per mancato ringraziamento</b>\n\n"
-            "Allo scadere dei minuti il bot non lancia comandi a bot esterni: avvisa nel "
-            "gruppo l'utente e manda un privato a tutti gli admin e superadmin, che "
-            "applicano la punizione a mano.\n\n"
-            f"<b>Punizione impostata</b>\n{punizione}\n\n"
-            f"<b>Messaggio nel gruppo</b>\n{gruppo}\n\n"
-            f"<b>Messaggio agli admin</b>\n{admin}\n\n"
-            f"Destinatari del privato: <b>{len(destinatari)}</b> admin e superadmin.")
-
-async def _pun_kb():
-    return InlineKeyboardMarkup(inline_keyboard=[
 ```

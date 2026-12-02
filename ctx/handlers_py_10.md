@@ -1,6 +1,59 @@
-# handlers.py — parte 10/22
+# handlers.py — parte 10/23
 
 ```
+            inviati += 1
+        except Exception as e:
+            print(f"avviso admin {admin_id}: {type(e).__name__}: {e}")
+    await db.log(uid, "pun_notify", f"lista {row['list_id']} · {inviati} admin")
+
+    if not inviati and gid:
+        try:
+            await bot.send_message(gid,
+                "ℹ️ Nessun admin raggiungibile in privato: provvedete voi.",
+                link_preview_options=NO_PREVIEW)
+        except Exception:
+            pass
+
+async def deliver(msg, user, bot, adm=False, dove=None):
+    uid = user.id
+
+    async def _say(testo, kbd=None):
+        if dove:
+            return await bot.send_message(dove, testo, reply_markup=kbd,
+                                          link_preview_options=NO_PREVIEW)
+        return await msg.answer(testo, reply_markup=kbd,
+                                link_preview_options=NO_PREVIEW)
+
+    async def _foto(path, caption):
+        if dove:
+            return await bot.send_photo(dove, FSInputFile(path), caption=caption,
+                                        link_preview_options=NO_PREVIEW)
+        return await msg.answer_photo(FSInputFile(path), caption=caption,
+                                      link_preview_options=NO_PREVIEW)
+
+    if await db.get_int("enabled") == 0 and not adm:
+        return await _say("Bot momentaneamente spento. Riprova più tardi.")
+    await db.touch_user(uid, user.username, user.full_name)
+    u = await db.get_user(uid)
+    if u and u["banned"]:
+        return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
+    if not adm and not await kb.member_ok(bot, uid):
+        return await _say(await kb.not_member_text(), await kb.join_kb())
+    if uid in BUSY:
+        return await _say("Sto già preparando la tua lista, attendi.")
+    BUSY.add(uid)
+    try:
+        u = await db.get_user(uid)
+        if u and u["banned"]:
+            return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
+
+        days = await db.get_int("cooldown_days")
+        if not adm and u and u["next_available"]:
+            nxt = u["next_available"]
+            if dt.datetime.now(dt.timezone.utc) < nxt:
+                left = nxt - dt.datetime.now(dt.timezone.utc)
+                txt = _fmt(await db.get_setting("deny_text"),
+                           when=_ora(nxt, "%d/%m/%Y alle %H:%M"),
                            left=_human(left),
                            name=_esc(user.first_name or "utente"))
                 return await _say(txt)
@@ -98,57 +151,4 @@ async def deverifica_cmd(msg: Message):
 async def cb_verify(cb: CallbackQuery, bot: Bot):
     await cb.answer()
     await _ask_verify(cb.message, bot, edit=True)
-
-@admin_router.callback_query(F.data == "a:menu")
-async def cb_menu(cb: CallbackQuery, state: FSMContext):
-    _pulisci(cb.from_user.id)
-    await state.clear()
-    await cb.answer()
-    await _edit(cb.message, await _quadro(await db.stats()),
-                await kb.admin_menu())
-
-@admin_router.callback_query(F.data == "a:stats")
-async def cb_stats(cb: CallbackQuery):
-    await cb.answer()
-    await _edit(cb.message, await _statistiche_text(), kb.nav("a:menu"))
-
-@admin_router.callback_query(F.data == "a:comandi")
-async def cb_comandi(cb: CallbackQuery):
-    await cb.answer()
-    await _edit(cb.message, _comandi_text(), kb.nav("a:menu"))
-
-@admin_router.callback_query(F.data == "a:reload")
-async def cb_reload(cb: CallbackQuery, bot: Bot):
-    await cb.answer("Ricarico")
-    from bot import avvisa_admin
-    destinatario = None if cb.from_user.id == kb.ANON_ID else cb.from_user.id
-    await avvisa_admin(bot, solo=destinatario)
-    await _edit(cb.message, "Bot ricaricato.\n\nPannello:", await kb.admin_menu())
-
-@admin_router.callback_query(F.data == "a:users")
-async def cb_users(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="utenti")
-    await _edit(cb.message, "Chi vuoi cercare? Mandami ID o @username." + HINT,
-                kb.nav("a:menu"))
-
-@admin_router.callback_query(F.data == "a:revoca")
-async def cb_revoca(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="revoca")
-    await _edit(cb.message, "Quale assegnazione vuoi revocare? Mandami il numero "
-                            "(lo trovi in Assegnazioni)." + HINT, kb.nav("a:hist"))
-
-@admin_router.callback_query(F.data == "a:reset")
-async def cb_reset(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="reset")
-    await _edit(cb.message, "A chi vuoi azzerare l'attesa? Mandami ID, @username "
-                            "o inoltra un suo messaggio." + HINT, kb.nav("a:menu"))
-
-@admin_router.callback_query(F.data == "a:admin_add")
-async def cb_admin_add(cb: CallbackQuery, state: FSMContext):
 ```

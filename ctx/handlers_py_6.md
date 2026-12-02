@@ -1,19 +1,62 @@
-# handlers.py — parte 6/22
+# handlers.py — parte 6/23
 
 ```
+            pass
+    return 0, None
+
+def _nav_pagine(prefisso, page, pagine):
+    return [
+        InlineKeyboardButton(text="◀️",
+                             callback_data=f"{prefisso}:{max(0, page - 1)}:{page}"),
+        InlineKeyboardButton(text=f"pag. {page + 1}/{pagine}",
+                             callback_data=f"{prefisso}:{page}:{page}"),
+        InlineKeyboardButton(text="▶️",
+                             callback_data=f"{prefisso}:{min(pagine - 1, page + 1)}:{page}"),
+    ]
+
+def _numeri_pagina(prefisso, page, pagine):
+    if pagine < 2 or pagine > 6:
+        return None
+    return [InlineKeyboardButton(text=("•" if n == page else str(n + 1)),
+                                 callback_data=f"{prefisso}:{n}:{page}")
+            for n in range(pagine)]
+
+def _coda_pagina():
+    return [
+        [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")],
+        [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
+    ]
+
+def _chiusura(prefisso, page, pagine):
+    righe = []
+    numeri = _numeri_pagina(prefisso, page, pagine)
+    if numeri:
+        righe.append(numeri)
+    righe.append(_nav_pagine(prefisso, page, pagine))
+    righe += _coda_pagina()
+    return righe
+
+async def _mostra_utenti(msg, page, edit=True, cb=None, nota="", ok_testo=""):
+    try:
+        if msg is None:
+            return await _esito(cb, RuntimeError("nessun messaggio"), nota, ok_testo)
+        tutti = list(await db.all_users_list(config.SUPER_ADMINS))
+        tot = len(tutti)
+        if not tot:
+            kbd = kb.nav("a:menu")
             errore = await _pubblica(msg, "Nessun utente normale registrato.",
                                      kbd, kbd, edit)
             return await _esito(cb, errore, nota, ok_testo)
         page, pagine, righe = _taglio(tutti, page)
         inizio = page * PER_PAGE
-        con_url, senza_url, voci = [], [], []
+        con_url, senza_url, corpo = [], [], []
         for scarto, r in enumerate(righe, 1):
             n = inizio + scarto
             bannato = bool(r["banned"])
             link = _link(r["user_id"], r["username"])
             azione = f"lb:{'unban' if bannato else 'ban'}:{r['user_id']}:{page}"
-            segno = "♻️ " if bannato else "🚫"
-            voci.append(_voce(n, r, bannato))
+            segno = "♻️" if bannato else "🚫"
+            corpo.append([str(n), _nome(r), _utente(r), str(r["user_id"]), segno])
             con_url.append([
                 InlineKeyboardButton(text=_etichetta_btn(n, r), url=link),
                 InlineKeyboardButton(text=segno, callback_data=azione),
@@ -22,9 +65,11 @@
                 InlineKeyboardButton(text=_etichetta_btn(n, r), callback_data="a:noop"),
                 InlineKeyboardButton(text=segno, callback_data=azione),
             ])
-        coda = "" if pagine > 1 else "\nUnica pagina."
-        testo = (f"👤 Utenti normali: <b>{tot}</b> · pagina {page + 1}/{pagine}{coda}\n"
-                 f"Tocca il numero o il nome per aprire la chat.\n\n" + "\n".join(voci))
+        tab = _tabella(["#", "NOME", "USERNAME", "ID", "BAN"], corpo,
+                       larghezze=[3, 18, 16, 12, 3])
+        testa = (f"<b>👤 Utenti normali</b> · {tot} · pagina {page + 1}/{pagine}\n"
+                 f"Tocca il numero o il nome per aprire la chat.")
+        testo = f"{testa}\n\n{tab}"
         errore = await _pubblica(
             msg, testo,
             InlineKeyboardMarkup(inline_keyboard=con_url + _chiusura("a:u", page, pagine)),
@@ -47,23 +92,26 @@ async def _mostra_bannati(msg, page, edit=True, cb=None, nota="", ok_testo=""):
             return await _esito(cb, errore, nota, ok_testo)
         page, pagine, righe = _taglio(tutti, page)
         inizio = page * PER_PAGE
-        con_url, senza_url, voci = [], [], []
+        con_url, senza_url, corpo = [], [], []
         for scarto, r in enumerate(righe, 1):
             n = inizio + scarto
             link = _link(r["user_id"], r["username"])
             azione = f"lb:unban:{r['user_id']}:{page}"
-            voci.append(_voce(n, r, True, r["ban_reason"] or "senza motivo"))
+            corpo.append([str(n), _nome(r), _utente(r), str(r["user_id"]),
+                          r["ban_reason"] or "—"])
             con_url.append([
                 InlineKeyboardButton(text=_etichetta_btn(n, r), url=link),
-                InlineKeyboardButton(text="♻️ ", callback_data=azione),
+                InlineKeyboardButton(text="♻️", callback_data=azione),
             ])
             senza_url.append([
                 InlineKeyboardButton(text=_etichetta_btn(n, r), callback_data="a:noop"),
-                InlineKeyboardButton(text="♻️ ", callback_data=azione),
+                InlineKeyboardButton(text="♻️", callback_data=azione),
             ])
-        coda = "" if pagine > 1 else "\nUnica pagina."
-        testo = (f"🚫 Utenti bannati: <b>{tot}</b> · pagina {page + 1}/{pagine}{coda}\n"
-                 f"Tocca il numero o il nome per aprire la chat.\n\n" + "\n".join(voci))
+        tab = _tabella(["#", "NOME", "USERNAME", "ID", "MOTIVO"], corpo,
+                       larghezze=[3, 16, 14, 12, 20])
+        testa = (f"<b>🚫 Utenti bannati</b> · {tot} · pagina {page + 1}/{pagine}\n"
+                 f"Tocca il numero o il nome per aprire la chat.")
+        testo = f"{testa}\n\n{tab}"
         errore = await _pubblica(
             msg, testo,
             InlineKeyboardMarkup(inline_keyboard=con_url + _chiusura("a:n", page, pagine)),
@@ -103,52 +151,4 @@ async def cb_utenti_pagina(cb: CallbackQuery):
     await _apri_utenti(cb, pagina, corrente)
 
 @page_router.callback_query(F.data.startswith("lu"))
-@admin_router.callback_query(F.data.startswith("lu"))
-async def cb_utenti_vecchio(cb: CallbackQuery):
-    pagina, corrente = _coppia(cb.data)
-    await _apri_utenti(cb, pagina, corrente)
-
-@page_router.callback_query(F.data == "a:banned")
-@admin_router.callback_query(F.data == "a:banned")
-async def cb_banned(cb: CallbackQuery):
-    await _apri_bannati(cb, 0)
-
-@page_router.callback_query(F.data.startswith("a:n:"))
-@admin_router.callback_query(F.data.startswith("a:n:"))
-async def cb_bannati_pagina(cb: CallbackQuery):
-    pagina, corrente = _coppia(cb.data)
-    await _apri_bannati(cb, pagina, corrente)
-
-@page_router.callback_query(F.data.startswith("lp"))
-@admin_router.callback_query(F.data.startswith("lp"))
-async def cb_bannati_vecchio(cb: CallbackQuery):
-    pagina, corrente = _coppia(cb.data)
-    await _apri_bannati(cb, pagina, corrente)
-
-@page_router.callback_query(F.data.startswith("lb:"))
-@admin_router.callback_query(F.data.startswith("lb:"))
-async def cb_lista_ban(cb: CallbackQuery):
-    pezzi = (cb.data or "").split(":")
-    if len(pezzi) < 4:
-        return await cb.answer("Pulsante non valido", show_alert=True)
-    azione, uid, page = pezzi[1], int(pezzi[2]), int(pezzi[3])
-    await db.ensure_user(uid)
-    if azione == "unban":
-        await db.unban(uid)
-        ok = "Sbloccato"
-    else:
-        await db.ban(uid, "deciso da admin")
-        await db.log(cb.from_user.id, "ban", str(uid))
-        ok = "Bannato"
-    await _mostra_utenti(cb.message, page, edit=True, cb=cb, ok_testo=ok)
-
-# ==================== RINGRAZIAMENTI MANUALI ====================
-def _stato_thanks(r):
-    if r["revoked"]:
-        return "🚫 revocata"
-    if r["thanked_at"]:
-        return f"✅ ringraziato {_ora(r['thanked_at'], '%H:%M')}"
-    if r["thanks_deadline"]:
-        manca = (r["thanks_deadline"] - dt.datetime.now(dt.timezone.utc)).total_seconds()
-        if manca > 0:
 ```

@@ -1,4 +1,4 @@
-# handlers.py — parte 2/22
+# handlers.py — parte 2/23
 
 ```
     joke_testo = State()
@@ -42,6 +42,49 @@ def _human(delta):
     if m and not d:
         out.append(f"{m}m")
     return " ".join(out) or "pochi minuti"
+
+
+def _tabella(intestazioni, righe, larghezze=None, coda=None):
+    """Tabella monospace: dentro <pre> gli spazi tengono le colonne dritte."""
+    teste = [_esc(str(h)) for h in intestazioni]
+    celle = [[_esc(str(c)) for c in r] for r in righe]
+
+    def misura(v):
+        return len(v)
+
+    if larghezze is None:
+        larghezze = [max([misura(teste[i])] + [misura(r[i]) for r in celle])
+                     for i in range(len(teste))]
+
+    def taglia(v, w):
+        if len(v) <= w:
+            return v
+        t = v[:max(1, w - 1)]
+        if t.count("&") > t.count(";"):
+            t = t[:t.rfind("&")]
+        return t + "…"
+
+    def componi(vals):
+        return "  ".join(
+            taglia(v, larghezze[i]).ljust(larghezze[i]) for i, v in enumerate(vals)).rstrip()
+
+    out = [componi(teste), "━" * (sum(larghezze) + 2 * (len(larghezze) - 1))]
+    for r in celle:
+        out.append(componi(r))
+    if coda:
+        out.append(coda)
+    return "<pre>" + "\n".join(out) + "</pre>"
+
+
+def _giorni_residui(scadenza):
+    if not scadenza:
+        return "—"
+    delta = (scadenza - dt.datetime.now(dt.timezone.utc)).days
+    if delta < 0:
+        return f"scaduta da {-delta}g"
+    if delta == 0:
+        return "oggi"
+    return f"{delta}g"
 
 async def _silenzio_totale():
     """Silenzio totale: solo gli admin passano, nessuna lista, nessuna risposta."""
@@ -108,47 +151,4 @@ def _comandi_text():
             "/reset-azzera l'attesa di un utente\n\n"
             "<b>🛡 Amministratori</b>\n"
             "/admin_add-aggiungi un amministratore\n"
-            "/admin_del-rimuovi un amministratore\n"
-            "/verifica-verifica un admin che scrive in anonimo\n"
-            "/deverifica-revoca la verifica della chat\n\n"
-            "<b>⚙️ Sistema</b>\n"
-            "/admin-pannello di controllo\n"
-            "/orario-fascia silenzio e cosa resta acceso\n"
-            "/silenzio-blocco totale: solo gli admin passano\n"
-            "/stato-diagnostica di gruppo, filtro e bot\n"
-            "/comandi-questo elenco\n"
-            "/cooldown-giorni di attesa tra due liste\n"
-            "/setgroup-gruppo autorizzato\n"
-            "/setlink-link d'invito del gruppo\n"
-            "/toggle-accendi o spegni il bot\n"
-            "/annulla-interrompi l'operazione in corso\n\n"
-            "<b>✏️ Personalizzazione</b>\n"
-            "Nel gruppo il bot non consegna liste: risponde con la barzelletta e il "
-            "pulsante per il privato. Le consegne sono solo in privato.\n"
-            "Impostazioni → Fascia silenzio: cosa resta acceso nel gruppo, in privato e "
-            "nelle notifiche, e il silenzio totale.\n"
-            "Impostazioni → Frasi per l'utente: testi inviati agli utenti, invito in "
-            "privato, reclamo e minuti per ringraziare.\n"
-            "Impostazioni → Punizione mancato ringraziamento: cosa scrivere nel gruppo e "
-            "agli admin quando il ringraziamento non arriva.\n"
-            "Impostazioni → Barzellette sul tag: barzelletta quando il bot viene taggato "
-            "nel gruppo.\n"
-            "Pannello → Ringraziamenti manuali: segna a mano un ringraziamento.\n\n"
-            "Tutti i comandi sugli utenti accettano ID, @username o inoltro.")
-
-def _payload_text(kind, p):
-    if kind == "xtream":
-        return (f"Server: <code>{p['server']}</code>\nUtente: <code>{p['username']}</code>\n"
-                f"Password: <code>{p['password']}</code>\n\n"
-                f"M3U: <code>{p['server']}/get.php?username={p['username']}"
-                f"&password={p['password']}&type=m3u_plus</code>")
-    if kind == "stalker":
-        return f"Portal: <code>{p['portal']}</code>\nMAC: <code>{p['mac']}</code>"
-    return f"<code>{p['url']}</code>"
-
-def _nome(r):
-    return (r["full_name"] or "").strip() or "(senza nome)"
-
-def _utente(r):
-    return f"@{r['username']}" if r["username"] else "no username"
 ```

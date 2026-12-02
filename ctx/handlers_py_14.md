@@ -1,6 +1,59 @@
-# handlers.py — parte 14/22
+# handlers.py — parte 14/23
 
 ```
+
+# ==================== BARZELLETTE (impostazioni) ====================
+async def _joke_text():
+    acceso = await db.get_int("joke_on")
+    api = _esc(await db.get_setting("joke_api"))
+    testo = _esc(await db.get_setting("joke_testo"))
+    return ("<b>🤡 Barzellette sul tag</b>\n\n"
+            "Quando il bot viene taggato nel gruppo per <b>chiedere una lista</b> risponde "
+            "con una battuta e poi con la frase finale.\n"
+            "Quando invece lo si tagga per ringraziare non parte nessuna barzelletta: "
+            "lo decide il classificatore.\n\n"
+            f"Stato: <b>{'ATTIVE' if acceso else 'SPENTE'}</b>\n"
+            f"Riserva interna: <b>{len(BARZELLETTE)}</b> battute in italiano\n\n"
+            f"<b>Frase finale</b>\n{testo}\n\n"
+            f"<b>Servizio esterno</b>\n{api or 'nessuno (solo riserva interna)'}\n\n"
+            "Servizio predefinito: archivio Battute.json su GitHub, in italiano. "
+            "Se non risponde, il bot usa la riserva interna.")
+
+async def _joke_kb():
+    acceso = await db.get_int("joke_on")
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=("⛔ Spegni barzellette" if acceso else "✅ Accendi barzellette"),
+                              callback_data="j:toggle")],
+        [InlineKeyboardButton(text="✏️ Frase finale", callback_data="j:testo")],
+        [InlineKeyboardButton(text="🌐 Servizio esterno", callback_data="j:api")],
+        [InlineKeyboardButton(text="🎲 Prova ora", callback_data="j:prova")],
+        [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:set")],
+        [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
+    ])
+
+@admin_router.callback_query(F.data == "a:joke")
+async def cb_joke(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.clear()
+    await _edit(cb.message, await _joke_text(), await _joke_kb())
+
+@admin_router.callback_query(F.data.startswith("j:"))
+async def cb_joke_act(cb: CallbackQuery, state: FSMContext):
+    cosa = cb.data.split(":")[1]
+    if cosa == "toggle":
+        await cb.answer("Aggiornato")
+        cur = await db.get_int("joke_on")
+        await db.set_setting("joke_on", "0" if cur else "1")
+        return await _edit(cb.message, await _joke_text(), await _joke_kb())
+    if cosa == "prova":
+        await cb.answer("Eccola")
+        battuta = await _barzelletta()
+        coda = _fmt(await db.get_setting("joke_testo"),
+                    name=_esc(cb.from_user.first_name or "bello"))
+        return await _edit(cb.message, f"{battuta}\n\n{coda}\n\n—————\n{await _joke_text()}",
+                           await _joke_kb())
+    if cosa == "testo":
+        await cb.answer()
         await state.set_state(SetTxt.joke_testo)
         return await _edit(cb.message, "Mandami la frase finale della barzelletta.\n\n"
                                        "Segnaposto: <code>{name}</code> (nome di chi ha taggato)."
@@ -98,57 +151,4 @@ async def cb_log(cb: CallbackQuery):
     await cb.answer()
     await _manda_log(cb.message)
 
-
-# ==================== INSERIMENTO LISTE ====================
-@admin_router.message(Command("aggiungi"))
-async def add_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    await msg.answer("Che tipo di lista vuoi inserire?", reply_markup=kb.kinds())
-
-@admin_router.callback_query(F.data == "a:add")
-async def cb_add(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.clear()
-    await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
-
-PROMPT = {
-    "m3u": (Add.m3u,
-            "Mandami il link M3U.\n\n"
-            "Va bene qualsiasi forma: <code>.m3u</code>, <code>.m3u8</code>, oppure "
-            "<code>get.php?username=...&amp;password=...&amp;type=m3u_plus</code>.\n"
-            "Puoi anche incollare più link, uno per riga."),
-    "xtream": (Add.x_server,
-               "Mandami indirizzo e porta del pannello.\n\n"
-               "Esempio: <code>http://host:8080</code>\n"
-               "Per più liste: indirizzo, utente e password, una lista ogni tre righe, "
-               "separate da una riga vuota."),
-    "stalker": (Add.s_portal,
-                "Mandami indirizzo e porta del portale.\n\n"
-                "Esempio: <code>http://host:8080/c/</code>\n"
-                "Per più liste: portale e MAC, una lista ogni due righe, "
-                "separate da una riga vuota."),
-}
-
-@admin_router.callback_query(F.data == "a:cancel")
-async def add_cancel(cb: CallbackQuery, state: FSMContext):
-    await cb.answer("Annullato")
-    _pulisci(cb.from_user.id)
-    await state.clear()
-    await _edit(cb.message, await _quadro(await db.stats()), await kb.admin_menu())
-
-@admin_router.callback_query(F.data.startswith("a:b:"))
-async def cb_back(cb: CallbackQuery, state: FSMContext):
-    dest = cb.data.split(":", 2)[2]
-    await cb.answer("Indietro")
-    if dest == "menu":
-        _pulisci(cb.from_user.id)
-        await state.clear()
-        return await _edit(cb.message, await _quadro(await db.stats()),
-                           await kb.admin_menu())
-    if dest == "kinds":
-        _pulisci(cb.from_user.id)
-        await state.clear()
-        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
-    if dest == "set":
-        await state.clear()
 ```

@@ -1,6 +1,36 @@
-# handlers.py — parte 21/22
+# handlers.py — parte 21/23
 
 ```
+
+@admin_router.message(Command("admin_add"))
+async def admin_add(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        return await _add_by(msg, p[1])
+    await state.set_state(Ask.wait)
+    await state.update_data(action="admin_add")
+    await msg.answer("Chi vuoi aggiungere come amministratore?\n\n"
+                     "Mandami lo @username: funziona anche se non ha mai scritto al bot.\n"
+                     "In alternativa l'ID numerico o un messaggio inoltrato." + HINT,
+                     reply_markup=kb.nav("a:menu"))
+
+@admin_router.message(Command("admin_del"))
+async def admin_del(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        return await _del_by(msg, p[1])
+    await state.set_state(Ask.wait)
+    await state.update_data(action="admin_del")
+    await msg.answer("Chi vuoi rimuovere dagli amministratori? Mandami ID, @username "
+                     "o inoltra un suo messaggio." + HINT, reply_markup=kb.nav("a:menu"))
+
+async def _show_admins(cb):
+    righe = await db.all_admins()
+    nomi = await db.list_admin_names()
+    proprietari = sorted(config.SUPER_ADMINS)
+    altri = [r for r in righe if r["user_id"] not in config.SUPER_ADMINS]
     tastiera = []
     for uid in proprietari:
         tastiera.append([
@@ -121,34 +151,4 @@ async def _settings_kb():
                           await db.get_setting("group_id"),
                           fascia)
 
-@admin_router.callback_query(F.data == "a:set")
-async def cb_set(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.clear()
-    await _edit(cb.message, "Impostazioni", await _settings_kb())
-
-@admin_router.callback_query(F.data == "s:proof")
-async def s_proof(cb: CallbackQuery):
-    await cb.answer("Foto di prova")
-    cur = await db.get_int("send_proof")
-    await db.set_setting("send_proof", "0" if cur else "1")
-    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
-
-@admin_router.callback_query(F.data == "s:gonly")
-async def s_gonly(cb: CallbackQuery):
-    await cb.answer("Filtro gruppo")
-    cur = await db.get_int("group_only")
-    await db.set_setting("group_only", "0" if cur else "1")
-    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
-
-@admin_router.callback_query(F.data == "s:toggle")
-async def s_toggle(cb: CallbackQuery):
-    cur = await db.get_int("enabled")
-    await db.set_setting("enabled", "0" if cur else "1")
-    await cb.answer("Bot spento" if cur else "Bot attivo")
-    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
-
-@admin_router.callback_query(F.data == "s:cool")
-async def s_cool(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
 ```

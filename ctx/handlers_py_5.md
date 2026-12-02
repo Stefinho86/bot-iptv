@@ -1,6 +1,49 @@
-# handlers.py — parte 5/22
+# handlers.py — parte 5/23
 
 ```
+        if d.get("uid") == uid:
+            MULTI.pop(cid, None)
+    for cid, it in list(TMP.items()):
+        if it.get("uid") == uid:
+            TMP.pop(cid, None)
+    for cid, d in list(BULK.items()):
+        if d.get("uid") == uid:
+            BULK.pop(cid, None)
+
+# ==================== BARZELLETTE ====================
+def _barzelletta_interna():
+    """Pesca una barzelletta italiana diversa dall'ultima usata."""
+    if not BARZELLETTE:
+        return "..."
+    scelta = random.choice(BARZELLETTE)
+    for _ in range(8):
+        if scelta != _ULTIMA[0]:
+            break
+        scelta = random.choice(BARZELLETTE)
+    _ULTIMA[0] = scelta
+    return scelta
+
+def _da_json(dati):
+    """Estrae una battuta dai formati possibili del servizio."""
+    if isinstance(dati, dict):
+        elenco = dati.get("jokes")
+        if isinstance(elenco, list):
+            valide = [str(x).strip() for x in elenco if str(x).strip()]
+            if valide:
+                return random.choice(valide)
+        testo = (dati.get("joke") or dati.get("text") or dati.get("battuta") or "")
+        if not testo and dati.get("setup"):
+            testo = (str(dati["setup"]) + "\n\n" +
+                     str(dati.get("delivery") or dati.get("punchline") or ""))
+        if str(testo).strip():
+            return str(testo).strip()
+        return ""
+    if isinstance(dati, list) and dati:
+        primo = dati[0]
+        if isinstance(primo, str):
+            valide = [str(x).strip() for x in dati if str(x).strip()]
+            return random.choice(valide) if valide else ""
+        if isinstance(primo, dict):
             testo = primo.get("joke") or primo.get("text") or ""
             return str(testo).strip()
     return ""
@@ -108,47 +151,4 @@ def _coppia(data):
         try:
             return int(pezzi[1]), None
         except ValueError:
-            pass
-    return 0, None
-
-def _nav_pagine(prefisso, page, pagine):
-    return [
-        InlineKeyboardButton(text="◀️",
-                             callback_data=f"{prefisso}:{max(0, page - 1)}:{page}"),
-        InlineKeyboardButton(text=f"pag. {page + 1}/{pagine}",
-                             callback_data=f"{prefisso}:{page}:{page}"),
-        InlineKeyboardButton(text="▶️",
-                             callback_data=f"{prefisso}:{min(pagine - 1, page + 1)}:{page}"),
-    ]
-
-def _numeri_pagina(prefisso, page, pagine):
-    if pagine < 2 or pagine > 6:
-        return None
-    return [InlineKeyboardButton(text=("•" if n == page else str(n + 1)),
-                                 callback_data=f"{prefisso}:{n}:{page}")
-            for n in range(pagine)]
-
-def _coda_pagina():
-    return [
-        [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")],
-        [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
-    ]
-
-def _chiusura(prefisso, page, pagine):
-    righe = []
-    numeri = _numeri_pagina(prefisso, page, pagine)
-    if numeri:
-        righe.append(numeri)
-    righe.append(_nav_pagine(prefisso, page, pagine))
-    righe += _coda_pagina()
-    return righe
-
-async def _mostra_utenti(msg, page, edit=True, cb=None, nota="", ok_testo=""):
-    try:
-        if msg is None:
-            return await _esito(cb, RuntimeError("nessun messaggio"), nota, ok_testo)
-        tutti = list(await db.all_users_list(config.SUPER_ADMINS))
-        tot = len(tutti)
-        if not tot:
-            kbd = kb.nav("a:menu")
 ```

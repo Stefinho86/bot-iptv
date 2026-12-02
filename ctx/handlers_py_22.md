@@ -1,6 +1,36 @@
-# handlers.py — parte 22/22
+# handlers.py — parte 22/23
 
 ```
+@admin_router.callback_query(F.data == "a:set")
+async def cb_set(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.clear()
+    await _edit(cb.message, "Impostazioni", await _settings_kb())
+
+@admin_router.callback_query(F.data == "s:proof")
+async def s_proof(cb: CallbackQuery):
+    await cb.answer("Foto di prova")
+    cur = await db.get_int("send_proof")
+    await db.set_setting("send_proof", "0" if cur else "1")
+    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
+
+@admin_router.callback_query(F.data == "s:gonly")
+async def s_gonly(cb: CallbackQuery):
+    await cb.answer("Filtro gruppo")
+    cur = await db.get_int("group_only")
+    await db.set_setting("group_only", "0" if cur else "1")
+    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
+
+@admin_router.callback_query(F.data == "s:toggle")
+async def s_toggle(cb: CallbackQuery):
+    cur = await db.get_int("enabled")
+    await db.set_setting("enabled", "0" if cur else "1")
+    await cb.answer("Bot spento" if cur else "Bot attivo")
+    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
+
+@admin_router.callback_query(F.data == "s:cool")
+async def s_cool(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
     attuale = await db.get_int("cooldown_days")
     await state.set_state(Ask.wait)
     await state.update_data(action="cooldown")
@@ -121,22 +151,4 @@ async def ask_input(msg: Message, state: FSMContext):
         testo = f"Attesa azzerata per {uid}."
     else:
         await state.clear()
-        return await msg.answer("Azione sconosciuta, riprova.",
-                                reply_markup=await kb.admin_menu())
-
-    await state.clear()
-    await msg.answer(testo, reply_markup=await kb.admin_menu())
-
-# ==================== PARACADUTE ====================
-@admin_router.callback_query(F.data.startswith("a:"))
-async def cb_fallback_a(cb: CallbackQuery):
-    await cb.answer("Azione non disponibile, riapri il pannello con /admin")
-
-@admin_router.callback_query(F.data.startswith("s:"))
-async def cb_fallback_s(cb: CallbackQuery):
-    await cb.answer("Azione non disponibile, riapri le impostazioni con /admin")
-
-@admin_router.callback_query(F.data.startswith("o:"))
-async def cb_fallback_o(cb: CallbackQuery):
-    await cb.answer("Voce non disponibile, riapri con /orario")
 ```

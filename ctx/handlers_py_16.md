@@ -1,6 +1,59 @@
-# handlers.py — parte 16/22
+# handlers.py — parte 16/23
 
 ```
+    righe = "\n\n".join(_bulk_line(n, it) for n, it in enumerate(mostra, 1))
+    extra = f"\n\n… e altre {len(items) - MAX_ANTEPRIMA}" if len(items) > MAX_ANTEPRIMA else ""
+    testo = (f"Ho riconosciuto <b>{len(items)}</b> liste separate:\n\n{righe}{extra}\n\n"
+             f"Sono corrette? Se confermi le salvo tutte, altrimenti rimandamele.")
+    if isinstance(target, CallbackQuery):
+        await target.answer()
+        await _edit(target.message, testo, kb.multiplo(cid, f"a:b:{kind}"))
+    else:
+        await target.answer(testo, reply_markup=kb.multiplo(cid, f"a:b:{kind}"))
+
+@admin_router.message(Add.m3u, F.text)
+async def add_m3u(msg: Message, state: FSMContext):
+    fatte = _parse_m3u(msg.text)
+    if len(fatte) > 1:
+        return await _mostra_multiplo(msg, state, "m3u", fatte)
+    if len(fatte) == 1:
+        return await _ask_confirm(msg, state, fatte[0])
+    await msg.answer("Serve un link che inizi con http. Riprova o /annulla.",
+                     reply_markup=kb.nav("a:add"))
+
+@admin_router.message(Add.x_server, F.text)
+async def add_x_server(msg: Message, state: FSMContext):
+    testo = msg.text or ""
+    fatte = _parse_xtream(testo)
+    if len(fatte) > 1:
+        return await _mostra_multiplo(msg, state, "xtream", fatte)
+    if len(fatte) == 1:
+        return await _ask_confirm(msg, state, fatte[0])
+    s = testo.strip()
+    if not s.startswith("http"):
+        s = "http://" + s
+    if not re.match(r"^https?://[^\s/]+", s):
+        return await msg.answer("Indirizzo non valido. Esempio: http://host:8080",
+                                reply_markup=kb.nav("a:add"))
+    await state.update_data(server=s.rstrip("/"))
+    await state.set_state(Add.x_user)
+    await msg.answer("Ora l'utente.", reply_markup=kb.nav("a:b:xserver"))
+
+@admin_router.message(Add.x_user, F.text)
+async def add_x_user(msg: Message, state: FSMContext):
+    u = (msg.text or "").strip()
+    if not u or " " in u:
+        return await msg.answer("Utente non valido: niente spazi.",
+                                reply_markup=kb.nav("a:b:xserver"))
+    await state.update_data(username=u)
+    await state.set_state(Add.x_pass)
+    await msg.answer("Ora la password.", reply_markup=kb.nav("a:b:xuser"))
+
+@admin_router.message(Add.x_pass, F.text)
+async def add_x_pass(msg: Message, state: FSMContext):
+    p = (msg.text or "").strip()
+    if not p or " " in p:
+        return await msg.answer("Password non valida: niente spazi.",
                                 reply_markup=kb.nav("a:b:xuser"))
     d = await state.get_data()
     if not d.get("server") or not d.get("username"):
@@ -98,57 +151,4 @@ async def multi_redo(cb: CallbackQuery, state: FSMContext):
         return await cb.answer("Elenco scaduto", show_alert=True)
     kind = d["kind"]
     if kind not in PROMPT:
-        await cb.answer("Scegli un tipo")
-        await state.clear()
-        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
-    await cb.answer("Rimanda le liste")
-    passo, testo = PROMPT[kind]
-    await state.update_data(kind=kind)
-    await state.set_state(passo)
-    await _edit(cb.message, testo + HINT, kb.nav("a:add"))
-
-@admin_router.callback_query(F.data.startswith("a:ok:"))
-async def add_confirm(cb: CallbackQuery, state: FSMContext):
-    cid = cb.data.split(":")[2]
-    item = TMP.get(cid)
-    if not item:
-        await state.clear()
-        return await cb.answer("Anteprima scaduta, rifai l'inserimento", show_alert=True)
-    await cb.answer()
-    await _edit(cb.message, "Sto testando la lista, attendi...")
-    res = await test_list(item["kind"], item["payload"])
-    if res.frame:
-        res.frame.unlink(missing_ok=True)
-    if res.ok:
-        TMP.pop(cid, None)
-        await state.clear()
-        lid = await db.add_list(item["kind"], item["payload"],
-                                item.get("label") or "-", cb.from_user.id)
-        await db.set_test(lid, True, res.note)
-        await db.log(cb.from_user.id, "add", f"{lid} {item['kind']}")
-        return await _edit(cb.message,
-                           f"Salvata-lista #{lid} ({item['kind']}).\nTest superato.",
-                           await kb.admin_menu())
-    # test fallito: si resta in Add.confirm, così puoi rimandare la lista o forzare
-    await state.update_data(kind=item["kind"])
-    await state.set_state(Add.confirm)
-    await _edit(cb.message,
-                f"Test <b>non superato</b>: {res.note}\n\n{preview(item)}\n\n"
-                f"Vuoi inserirla ugualmente?",
-                kb.force(cid, f"a:b:{item['kind']}"))
-
-@admin_router.callback_query(F.data.startswith("a:force:"))
-async def add_force(cb: CallbackQuery, state: FSMContext):
-    cid = cb.data.split(":")[2]
-    item = TMP.pop(cid, None)
-    if not item:
-        await state.clear()
-        return await cb.answer("Anteprima scaduta", show_alert=True)
-    await cb.answer()
-    await state.clear()
-    lid = await db.add_list(item["kind"], item["payload"],
-                            item.get("label") or "-", cb.from_user.id)
-    await db.set_test(lid, False, "inserita senza test superato")
-    await db.log(cb.from_user.id, "add", f"{lid} {item['kind']} forzata")
-    await _edit(cb.message,
 ```

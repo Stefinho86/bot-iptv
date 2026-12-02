@@ -1,6 +1,49 @@
-# handlers.py — parte 4/22
+# handlers.py — parte 4/23
 
 ```
+    if cb is None:
+        return
+    try:
+        if errore is NONMOD:
+            await cb.answer(nota or "Nessuna modifica", show_alert=True)
+        elif errore is not None:
+            await cb.answer(f"ERRORE: {type(errore).__name__}: {errore}"[:195],
+                            show_alert=True)
+        else:
+            await cb.answer(ok_testo)
+    except Exception as e:
+        print(f"esito: {type(e).__name__}: {e}")
+
+async def _avvisa(cb, e):
+    print(f"PAGINA: {type(e).__name__}: {e}")
+    if cb is None:
+        return
+    try:
+        await cb.answer(f"ERRORE: {type(e).__name__}: {e}"[:195], show_alert=True)
+    except Exception:
+        pass
+
+def _forwarded_uid(msg):
+    fo = getattr(msg, "forward_origin", None)
+    if fo is not None:
+        mittente = getattr(fo, "sender_user", None)
+        if mittente:
+            return mittente.id
+        chat = getattr(fo, "sender_chat", None)
+        if chat:
+            return chat.id
+        return None
+    vecchio = getattr(msg, "forward_from", None)
+    return vecchio.id if vecchio else None
+
+async def resolve_uid(bot, text):
+    text = (text or "").strip()
+    if not text:
+        return None
+    if text.lstrip("-").isdigit():
+        return int(text)
+    name = text.lstrip("@").strip()
+    if not name:
         return None
     uid = await db.find_by_username(name)
     if uid:
@@ -108,47 +151,4 @@ def _parse_stalker(testo):
 
 def _pulisci(uid):
     for cid, d in list(MULTI.items()):
-        if d.get("uid") == uid:
-            MULTI.pop(cid, None)
-    for cid, it in list(TMP.items()):
-        if it.get("uid") == uid:
-            TMP.pop(cid, None)
-    for cid, d in list(BULK.items()):
-        if d.get("uid") == uid:
-            BULK.pop(cid, None)
-
-# ==================== BARZELLETTE ====================
-def _barzelletta_interna():
-    """Pesca una barzelletta italiana diversa dall'ultima usata."""
-    if not BARZELLETTE:
-        return "..."
-    scelta = random.choice(BARZELLETTE)
-    for _ in range(8):
-        if scelta != _ULTIMA[0]:
-            break
-        scelta = random.choice(BARZELLETTE)
-    _ULTIMA[0] = scelta
-    return scelta
-
-def _da_json(dati):
-    """Estrae una battuta dai formati possibili del servizio."""
-    if isinstance(dati, dict):
-        elenco = dati.get("jokes")
-        if isinstance(elenco, list):
-            valide = [str(x).strip() for x in elenco if str(x).strip()]
-            if valide:
-                return random.choice(valide)
-        testo = (dati.get("joke") or dati.get("text") or dati.get("battuta") or "")
-        if not testo and dati.get("setup"):
-            testo = (str(dati["setup"]) + "\n\n" +
-                     str(dati.get("delivery") or dati.get("punchline") or ""))
-        if str(testo).strip():
-            return str(testo).strip()
-        return ""
-    if isinstance(dati, list) and dati:
-        primo = dati[0]
-        if isinstance(primo, str):
-            valide = [str(x).strip() for x in dati if str(x).strip()]
-            return random.choice(valide) if valide else ""
-        if isinstance(primo, dict):
 ```

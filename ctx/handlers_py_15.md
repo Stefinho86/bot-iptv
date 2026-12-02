@@ -1,6 +1,59 @@
-# handlers.py — parte 15/22
+# handlers.py — parte 15/23
 
 ```
+
+# ==================== INSERIMENTO LISTE ====================
+@admin_router.message(Command("aggiungi"))
+async def add_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    await msg.answer("Che tipo di lista vuoi inserire?", reply_markup=kb.kinds())
+
+@admin_router.callback_query(F.data == "a:add")
+async def cb_add(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.clear()
+    await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
+
+PROMPT = {
+    "m3u": (Add.m3u,
+            "Mandami il link M3U.\n\n"
+            "Va bene qualsiasi forma: <code>.m3u</code>, <code>.m3u8</code>, oppure "
+            "<code>get.php?username=...&amp;password=...&amp;type=m3u_plus</code>.\n"
+            "Puoi anche incollare più link, uno per riga."),
+    "xtream": (Add.x_server,
+               "Mandami indirizzo e porta del pannello.\n\n"
+               "Esempio: <code>http://host:8080</code>\n"
+               "Per più liste: indirizzo, utente e password, una lista ogni tre righe, "
+               "separate da una riga vuota."),
+    "stalker": (Add.s_portal,
+                "Mandami indirizzo e porta del portale.\n\n"
+                "Esempio: <code>http://host:8080/c/</code>\n"
+                "Per più liste: portale e MAC, una lista ogni due righe, "
+                "separate da una riga vuota."),
+}
+
+@admin_router.callback_query(F.data == "a:cancel")
+async def add_cancel(cb: CallbackQuery, state: FSMContext):
+    await cb.answer("Annullato")
+    _pulisci(cb.from_user.id)
+    await state.clear()
+    await _edit(cb.message, await _quadro(await db.stats()), await kb.admin_menu())
+
+@admin_router.callback_query(F.data.startswith("a:b:"))
+async def cb_back(cb: CallbackQuery, state: FSMContext):
+    dest = cb.data.split(":", 2)[2]
+    await cb.answer("Indietro")
+    if dest == "menu":
+        _pulisci(cb.from_user.id)
+        await state.clear()
+        return await _edit(cb.message, await _quadro(await db.stats()),
+                           await kb.admin_menu())
+    if dest == "kinds":
+        _pulisci(cb.from_user.id)
+        await state.clear()
+        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
+    if dest == "set":
+        await state.clear()
         return await _edit(cb.message, "Impostazioni", await _settings_kb())
     if dest == "hist":
         await state.clear()
@@ -98,57 +151,4 @@ async def _mostra_multiplo(target, state: FSMContext, kind, items):
     await state.update_data(kind=kind)
     await state.set_state(Add.confirm)
     mostra = items[:MAX_ANTEPRIMA]
-    righe = "\n\n".join(_bulk_line(n, it) for n, it in enumerate(mostra, 1))
-    extra = f"\n\n… e altre {len(items) - MAX_ANTEPRIMA}" if len(items) > MAX_ANTEPRIMA else ""
-    testo = (f"Ho riconosciuto <b>{len(items)}</b> liste separate:\n\n{righe}{extra}\n\n"
-             f"Sono corrette? Se confermi le salvo tutte, altrimenti rimandamele.")
-    if isinstance(target, CallbackQuery):
-        await target.answer()
-        await _edit(target.message, testo, kb.multiplo(cid, f"a:b:{kind}"))
-    else:
-        await target.answer(testo, reply_markup=kb.multiplo(cid, f"a:b:{kind}"))
-
-@admin_router.message(Add.m3u, F.text)
-async def add_m3u(msg: Message, state: FSMContext):
-    fatte = _parse_m3u(msg.text)
-    if len(fatte) > 1:
-        return await _mostra_multiplo(msg, state, "m3u", fatte)
-    if len(fatte) == 1:
-        return await _ask_confirm(msg, state, fatte[0])
-    await msg.answer("Serve un link che inizi con http. Riprova o /annulla.",
-                     reply_markup=kb.nav("a:add"))
-
-@admin_router.message(Add.x_server, F.text)
-async def add_x_server(msg: Message, state: FSMContext):
-    testo = msg.text or ""
-    fatte = _parse_xtream(testo)
-    if len(fatte) > 1:
-        return await _mostra_multiplo(msg, state, "xtream", fatte)
-    if len(fatte) == 1:
-        return await _ask_confirm(msg, state, fatte[0])
-    s = testo.strip()
-    if not s.startswith("http"):
-        s = "http://" + s
-    if not re.match(r"^https?://[^\s/]+", s):
-        return await msg.answer("Indirizzo non valido. Esempio: http://host:8080",
-                                reply_markup=kb.nav("a:add"))
-    await state.update_data(server=s.rstrip("/"))
-    await state.set_state(Add.x_user)
-    await msg.answer("Ora l'utente.", reply_markup=kb.nav("a:b:xserver"))
-
-@admin_router.message(Add.x_user, F.text)
-async def add_x_user(msg: Message, state: FSMContext):
-    u = (msg.text or "").strip()
-    if not u or " " in u:
-        return await msg.answer("Utente non valido: niente spazi.",
-                                reply_markup=kb.nav("a:b:xserver"))
-    await state.update_data(username=u)
-    await state.set_state(Add.x_pass)
-    await msg.answer("Ora la password.", reply_markup=kb.nav("a:b:xuser"))
-
-@admin_router.message(Add.x_pass, F.text)
-async def add_x_pass(msg: Message, state: FSMContext):
-    p = (msg.text or "").strip()
-    if not p or " " in p:
-        return await msg.answer("Password non valida: niente spazi.",
 ```
