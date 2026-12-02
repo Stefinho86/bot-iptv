@@ -1,6 +1,10 @@
 # db.py — parte 4/5
 
 ```
+    """Ultima consegna ancora senza ringraziamento, anche se il tempo è scaduto."""
+    async with _pool.acquire() as c:
+        return await c.fetchrow(
+            "SELECT a.*, l.kind FROM assignments a LEFT JOIN lists l ON l.id=a.list_id "
             "WHERE a.user_id=$1 AND a.revoked=FALSE AND a.thanked_at IS NULL "
             "AND a.thanks_deadline IS NOT NULL ORDER BY a.id DESC LIMIT 1", uid)
 
@@ -147,8 +151,4 @@ async def all_users_list(escludi):
             "AND user_id NOT IN (SELECT user_id FROM admins) "
             "AND (username IS NULL OR lower(username) NOT IN "
             "     (SELECT lower(username) FROM admin_names)) "
-            "ORDER BY first_seen DESC", list(escludi))
-
-
-async def banned_users_list():
 ```

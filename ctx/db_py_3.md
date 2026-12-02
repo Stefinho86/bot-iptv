@@ -1,6 +1,10 @@
 # db.py — parte 3/5
 
 ```
+    async with _pool.acquire() as c:
+        await c.execute("DELETE FROM anon_verified WHERE user_id=$1", uid)
+
+
 async def touch_user(uid, username, full_name):
     async with _pool.acquire() as c:
         await c.execute(
@@ -147,8 +151,4 @@ async def pending_thanks(uid):
 
 
 async def ultima_non_ringraziata(uid):
-    """Ultima consegna ancora senza ringraziamento, anche se il tempo è scaduto."""
-    async with _pool.acquire() as c:
-        return await c.fetchrow(
-            "SELECT a.*, l.kind FROM assignments a LEFT JOIN lists l ON l.id=a.list_id "
 ```
