@@ -190,6 +190,11 @@ async def _registra_comandi(bot):
 
 
 async def _avvisa_admin(bot):
+    sha = (os.getenv("GITHUB_SHA") or "").strip()
+    if sha:
+        if await db.get_setting("ultimo_commit") == sha:
+            return
+        await db.set_setting("ultimo_commit", sha)
     testo = ("♻️ <b>Nuova versione attiva</b>\n\n"
              "Il bot è stato aggiornato. Riapri il pannello con /admin: "
              "i pulsanti vecchi possono essere diversi.")
