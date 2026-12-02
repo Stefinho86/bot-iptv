@@ -46,11 +46,6 @@ async def _reclamo(msg, bot):
     except Exception:
         pass
 
-# ============================================================
-# FINE BLOCCO 1 — nel tuo file, subito dopo, c'è:
-# # ==================== PAGINE ====================
-# ============================================================
-
 # ==================== PAGINE ====================
 async def _sono_admin(cb):
     """Risponde solo se NON e' admin: e' l'unica risposta in quel caso."""
@@ -61,4 +56,9 @@ async def _sono_admin(cb):
         await _avvisa(cb, e)
         return True
     try:
+        await cb.answer("Non sei amministratore", show_alert=True)
+    except Exception:
+        pass
+    return False
+
 ```

@@ -1,12 +1,6 @@
 # handlers.py — parte 39/58
 
 ```
-                                reply_markup=kb.nav("a:add"))
-    await state.update_data(server=s.rstrip("/"))
-    await state.set_state(Add.x_user)
-    await msg.answer("Ora l'utente.", reply_markup=kb.nav("a:b:xserver"))
-
-@admin_router.message(Add.x_user, F.text)
 async def add_x_user(msg: Message, state: FSMContext):
     u = (msg.text or "").strip()
     if not u or " " in u:
@@ -61,4 +55,10 @@ async def add_s_mac(msg: Message, state: FSMContext):
     if not d.get("portal"):
         await state.set_state(Add.s_portal)
         return await msg.answer("Dati incompleti: rimandami portale e MAC.",
+                                reply_markup=kb.nav("a:add"))
+    item = {"kind": "stalker", "label": d["portal"],
+            "payload": {"portal": d["portal"], "mac": m}}
+    await _ask_confirm(msg, state, item)
+
+@admin_router.message(StateFilter(Add.m3u, Add.x_server, Add.x_user, Add.x_pass,
 ```

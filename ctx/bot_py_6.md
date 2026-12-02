@@ -1,6 +1,11 @@
 # bot.py — parte 6/6
 
 ```
+async def supervisor():
+    logging.basicConfig(level=logging.INFO)
+    await start_health_once()
+    while True:
+        try:
             await run_once()
         except Exception as e:
             print(f"Crash: {type(e).__name__}: {e}")

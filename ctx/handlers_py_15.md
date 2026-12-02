@@ -1,11 +1,6 @@
 # handlers.py — parte 15/58
 
 ```
-        inizio = page * PER_PAGE
-        con_url, senza_url, corpo = [], [], []
-        for scarto, r in enumerate(righe, 1):
-            n = inizio + scarto
-            link = _link(r["user_id"], r["username"])
             azione = f"lb:unban:{r['user_id']}:{page}"
             corpo.append([str(n), _nome(r), _utente(r), str(r["user_id"]),
                           r["ban_reason"] or "—"])
@@ -61,4 +56,9 @@ async def cb_utenti_pagina(cb: CallbackQuery):
     await _apri_utenti(cb, pagina, corrente)
 
 @page_router.callback_query(F.data.startswith("lu"))
+@admin_router.callback_query(F.data.startswith("lu"))
+async def cb_utenti_vecchio(cb: CallbackQuery):
+    pagina, corrente = _coppia(cb.data)
+    await _apri_utenti(cb, pagina, corrente)
+
 ```

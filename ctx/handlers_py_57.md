@@ -1,12 +1,6 @@
 # handlers.py — parte 57/58
 
 ```
-                                    reply_markup=kb.nav("a:set"))
-        await db.set_setting("cooldown_days", raw.strip())
-        await state.clear()
-        return await msg.answer(f"Attesa impostata a {raw.strip()} giorni.",
-                                reply_markup=await kb.admin_menu())
-
     if action == "setlink":
         if not raw.strip().startswith("http"):
             return await msg.answer("Serve un link che inizi con http. Riprova o scrivi /annulla.",
@@ -61,4 +55,10 @@
         await state.clear()
         return await msg.answer("Azione sconosciuta, riprova.",
                                 reply_markup=await kb.admin_menu())
+
+    await state.clear()
+    await msg.answer(testo, reply_markup=await kb.admin_menu())
+
+# ==================== PARACADUTE ====================
+@admin_router.callback_query(F.data.startswith("a:"))
 ```

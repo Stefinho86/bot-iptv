@@ -1,12 +1,6 @@
 # handlers.py — parte 27/58
 
 ```
-
-@admin_router.callback_query(F.data == "a:admin_del")
-async def cb_admin_del(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="admin_del")
     await _edit(cb.message, "Chi vuoi rimuovere dagli amministratori? Mandami ID, @username "
                             "o inoltra un suo messaggio." + HINT, kb.nav("a:menu"))
 
@@ -61,4 +55,10 @@ async def cb_orario(cb: CallbackQuery, state: FSMContext):
 @admin_router.callback_query(F.data == "o:toggle")
 async def cb_orario_toggle(cb: CallbackQuery):
     cur = await db.get_int("silenzio_on")
+    await db.set_setting("silenzio_on", "0" if cur else "1")
+    await db.log(cb.from_user.id, "silenzio", "spenta" if cur else "attivata")
+    await cb.answer("Fascia spenta" if cur else "Fascia attivata")
+    await _mostra_fascia(cb.message, edit=True)
+
+@admin_router.callback_query(F.data == "o:totale")
 ```

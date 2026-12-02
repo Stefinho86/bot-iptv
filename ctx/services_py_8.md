@@ -1,6 +1,10 @@
 # services.py — parte 8/10
 
 ```
+        st, corpo = await _get(
+            session, f"{base}/get.php?username={p['username']}&password={p['password']}"
+                     f"&type=m3u_plus&output=m3u8", timeout=30)
+    except Exception as e:
         return Result(False, f"connessione: {type(e).__name__}", info=info)
     if st < 400:
         f = await _primo_frame(_mescola(_canali_m3u(corpo), 9))
@@ -57,8 +61,4 @@ async def test_list(kind, payload):
     try:
         conn = aiohttp.TCPConnector(force_close=True, limit=8)
         async with aiohttp.ClientSession(connector=conn) as s:
-            if kind == "xtream":
-                coro = _test_xtream(s, payload)
-            elif kind == "stalker":
-                coro = _test_stalker(s, payload)
 ```

@@ -1,12 +1,6 @@
 # handlers.py — parte 31/58
 
 ```
-    setting = None
-    for _chiave, (_e, s, k, *_r) in FRASI.items():
-        if s.state == stato:
-            setting = k
-            break
-    if not setting:
         await state.clear()
         return await msg.answer("Frase non riconosciuta, riapri le impostazioni.",
                                 reply_markup=await kb.admin_menu())
@@ -61,4 +55,10 @@ async def _pun_kb():
     ])
 
 @admin_router.callback_query(F.data == "a:pun")
+async def cb_pun(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.clear()
+    await _edit(cb.message, await _pun_text(), await _pun_kb())
+
+@admin_router.callback_query(F.data.startswith("pun:"))
 ```

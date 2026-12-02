@@ -1,12 +1,6 @@
 # handlers.py — parte 37/58
 
 ```
-        testo = ("Mandami indirizzo e porta del pannello.\n\n"
-                 "Esempio: <code>http://host:8080</code>")
-        return await _edit(cb.message, testo + HINT, kb.nav("a:add"))
-    if dest == "xuser":
-        d = await state.get_data()
-        if not d.get("server"):
             await state.set_state(Add.x_server)
             testo = ("Prima l'indirizzo del pannello, poi l'utente.\n\n"
                      "Esempio: <code>http://host:8080</code>")
@@ -61,4 +55,10 @@ async def _ask_confirm(target, state: FSMContext, item):
     TMP[cid] = item
     await state.update_data(kind=item["kind"])
     await state.set_state(Add.confirm)
+    indietro = f"a:b:{item['kind']}"
+    dup = await db.lista_simile(item["kind"], item["payload"])
+    if dup:
+        vecchio = {"kind": dup["kind"], "payload": json.loads(dup["payload"])}
+        stato = {"free": "libera", "assigned": "già assegnata"}.get(dup["status"],
+                                                                    dup["status"])
 ```

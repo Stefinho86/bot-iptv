@@ -1,11 +1,6 @@
 # handlers.py — parte 13/58
 
 ```
-        await cb.answer("Non sei amministratore", show_alert=True)
-    except Exception:
-        pass
-    return False
-
 def _pagine(tot, per=PER_PAGE):
     return max(1, (tot + per - 1) // per)
 
@@ -61,4 +56,9 @@ def _chiusura(prefisso, page, pagine):
     righe = []
     numeri = _numeri_pagina(prefisso, page, pagine)
     if numeri:
+        righe.append(numeri)
+    righe.append(_nav_pagine(prefisso, page, pagine))
+    righe += _coda_pagina()
+    return righe
+
 ```

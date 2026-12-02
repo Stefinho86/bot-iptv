@@ -1,12 +1,6 @@
 # handlers.py — parte 36/58
 
 ```
-async def add_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    await msg.answer("Che tipo di lista vuoi inserire?", reply_markup=kb.kinds())
-
-@admin_router.callback_query(F.data == "a:add")
-async def cb_add(cb: CallbackQuery, state: FSMContext):
     await cb.answer()
     await state.clear()
     await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
@@ -61,4 +55,10 @@ async def cb_back(cb: CallbackQuery, state: FSMContext):
         d.pop("username", None)
         await state.set_data(d)
         await state.set_state(Add.x_server)
+        testo = ("Mandami indirizzo e porta del pannello.\n\n"
+                 "Esempio: <code>http://host:8080</code>")
+        return await _edit(cb.message, testo + HINT, kb.nav("a:add"))
+    if dest == "xuser":
+        d = await state.get_data()
+        if not d.get("server"):
 ```

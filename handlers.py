@@ -2551,25 +2551,25 @@ async def bulk_input(msg: Message, state: FSMContext):
         return await msg.answer("Non ho trovato nessuna lista riconoscibile. Riprova o /annulla.",
                                 reply_markup=kb.nav("a:add"))
 
-    visti, items, scartate = set(), [], 0
+    visti, items, dup = set(), [], 0
     for it in grezzi:
         p = it["payload"]
         chiave = (it["kind"], p.get("server"), p.get("url"), p.get("portal"),
                   p.get("username"), p.get("password"), p.get("mac"))
         if chiave in visti:
-            scartate += 1
+            dup += 1
             continue
         visti.add(chiave)
         items.append(it)
 
-    presenti = set()
+    gia = set()
     for i, it in enumerate(items):
         if await db.lista_simile(it["kind"], it["payload"]):
-            presenti.add(i)
+            gia.add(i)
 
     cid = uuid.uuid4().hex[:10]
-    BULK[cid] = {"items": items, "sel": set(range(len(items))) - presenti,
-                 "dup": scartate, "dub": presenti, "uid": msg.from_user.id}
+    BULK[cid] = {"items": items, "sel": set(range(len(items))) - gia,
+                 "dup": dup, "dub": gia, "uid": msg.from_user.id}
     await state.set_state(Add.confirm)
     testo_rip, kbd = _bulk_summary(cid)
     await msg.answer(testo_rip, reply_markup=kbd)

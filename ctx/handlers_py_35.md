@@ -1,12 +1,6 @@
 # handlers.py — parte 35/58
 
 ```
-    pagina = int(p[1]) - 1 if len(p) > 1 and p[1].strip().isdigit() else 0
-    await _mostra_utenti(msg, max(0, pagina), edit=False)
-
-@admin_router.message(Command("bannati"))
-async def bannati_cmd(msg: Message, state: FSMContext):
-    await state.clear()
     await _mostra_bannati(msg, 0, edit=False)
 
 # ==================== LOG ATTIVITA ====================
@@ -61,4 +55,10 @@ async def cb_log(cb: CallbackQuery):
 
 # ==================== INSERIMENTO LISTE ====================
 @admin_router.message(Command("aggiungi"))
+async def add_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    await msg.answer("Che tipo di lista vuoi inserire?", reply_markup=kb.kinds())
+
+@admin_router.callback_query(F.data == "a:add")
+async def cb_add(cb: CallbackQuery, state: FSMContext):
 ```

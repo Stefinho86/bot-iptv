@@ -1,12 +1,6 @@
 # handlers.py — parte 43/58
 
 ```
-    kbd.append([InlineKeyboardButton(text=f"💾 SALVA SELEZIONATE ({len(sel)})",
-                                     callback_data=f"a:bok:{cid}")])
-    kbd.append([InlineKeyboardButton(text="⬅️ Riepilogo", callback_data=f"a:ball:{cid}")])
-    kbd.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
-    return testo, InlineKeyboardMarkup(inline_keyboard=kbd)
-
 @admin_router.message(Add.bulk, F.document | F.photo | F.text)
 async def bulk_input(msg: Message, state: FSMContext):
     testo = ""
@@ -61,4 +55,10 @@ async def bulk_input(msg: Message, state: FSMContext):
                  "dup": dup, "dub": gia, "uid": msg.from_user.id}
     await state.set_state(Add.confirm)
     testo_rip, kbd = _bulk_summary(cid)
+    await msg.answer(testo_rip, reply_markup=kbd)
+
+@admin_router.callback_query(F.data.startswith("a:bsel:"))
+async def bulk_sel(cb: CallbackQuery):
+    cid = cb.data.split(":")[2]
+    await cb.answer()
 ```

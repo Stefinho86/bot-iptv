@@ -1,12 +1,6 @@
 # handlers.py — parte 53/58
 
 ```
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    if len(p) > 1:
-        return await _del_by(msg, p[1])
-    await state.set_state(Ask.wait)
-    await state.update_data(action="admin_del")
     await msg.answer("Chi vuoi rimuovere dagli amministratori? Mandami ID, @username "
                      "o inoltra un suo messaggio." + HINT, reply_markup=kb.nav("a:menu"))
 
@@ -61,4 +55,10 @@ async def cb_rmadmin(cb: CallbackQuery):
 
 @admin_router.callback_query(F.data.startswith("a:rmname:"))
 async def cb_rmname(cb: CallbackQuery):
+    pezzi = (cb.data or "").split(":", 2)
+    if len(pezzi) < 3 or not pezzi[2]:
+        return await cb.answer("Pulsante non valido", show_alert=True)
+    nome = pezzi[2]
+    await cb.answer("Rimosso")
+    await db.del_admin_name(nome)
 ```

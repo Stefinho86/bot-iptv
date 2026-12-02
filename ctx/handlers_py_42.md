@@ -1,12 +1,6 @@
 # handlers.py — parte 42/58
 
 ```
-                f"<code>{p['server']}</code>")
-    if it["kind"] == "stalker":
-        return f"{n}. <b>ST</b> <code>{p['mac']}</code> · <code>{p['portal']}</code>"
-    return f"{n}. <b>M3U</b>\n<code>{p['url']}</code>"
-
-BULK_PER_PAGE = 10
 
 def _bulk_summary(cid):
     d = BULK[cid]
@@ -61,4 +55,10 @@ def _bulk_page(cid, page):
     if (page + 1) * BULK_PER_PAGE < len(items):
         nav.append(InlineKeyboardButton(text="▶️", callback_data=f"a:bpg:{cid}:{page + 1}"))
     kbd.append(nav)
+    kbd.append([InlineKeyboardButton(text=f"💾 SALVA SELEZIONATE ({len(sel)})",
+                                     callback_data=f"a:bok:{cid}")])
+    kbd.append([InlineKeyboardButton(text="⬅️ Riepilogo", callback_data=f"a:ball:{cid}")])
+    kbd.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
+    return testo, InlineKeyboardMarkup(inline_keyboard=kbd)
+
 ```

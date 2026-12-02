@@ -1,12 +1,6 @@
 # handlers.py — parte 24/58
 
 ```
-    if await db.get_int("enabled") == 0 and not adm:
-        return await _say("Bot momentaneamente spento. Riprova più tardi.")
-    await db.touch_user(uid, user.username, user.full_name)
-    u = await db.get_user(uid)
-    if u and u["banned"]:
-        return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
     if not adm and not await kb.member_ok(bot, uid):
         return await _say(await kb.not_member_text(), await kb.join_kb())
     if uid in BUSY:
@@ -61,4 +55,10 @@
 
         nome = user.first_name or "utente"
         bot_tag = await _bot_tag(bot)
+        frase = _fmt(await db.get_setting("ph_consegna"),
+                     name=_esc(nome), days=days, bot=bot_tag)
+        caption = (f"<b>La tua lista IPTV</b> (#{chosen['id']})\n\n"
+                   f"{_payload_text(chosen['kind'], payload)}\n\n"
+                   f"Prossima lista: <b>{_ora(exp)}</b>\n\n"
+                   f"{frase}")
 ```

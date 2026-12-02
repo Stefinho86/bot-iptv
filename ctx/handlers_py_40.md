@@ -1,12 +1,6 @@
 # handlers.py — parte 40/58
 
 ```
-                                reply_markup=kb.nav("a:add"))
-    item = {"kind": "stalker", "label": d["portal"],
-            "payload": {"portal": d["portal"], "mac": m}}
-    await _ask_confirm(msg, state, item)
-
-@admin_router.message(StateFilter(Add.m3u, Add.x_server, Add.x_user, Add.x_pass,
                                   Add.s_portal, Add.s_mac, Add.confirm), F.photo)
 async def add_foto_reject(msg: Message):
     await msg.answer("Qui accetto solo testo o copia-incolla.\n"
@@ -61,4 +55,10 @@ async def multi_redo(cb: CallbackQuery, state: FSMContext):
         await cb.answer("Scegli un tipo")
         await state.clear()
         return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
+    await cb.answer("Rimanda le liste")
+    passo, testo = PROMPT[kind]
+    await state.update_data(kind=kind)
+    await state.set_state(passo)
+    await _edit(cb.message, testo + HINT, kb.nav("a:add"))
+
 ```

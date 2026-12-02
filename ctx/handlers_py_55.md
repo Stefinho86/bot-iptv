@@ -1,12 +1,6 @@
 # handlers.py — parte 55/58
 
 ```
-    if len(p) > 1:
-        await db.set_setting("group_link", p[1].strip())
-        return await msg.answer("Link salvato.", reply_markup=await kb.admin_menu())
-    await state.set_state(Ask.wait)
-    await state.update_data(action="setlink")
-    await msg.answer("Mandami il link d'invito del gruppo (https://t.me/+...)." + HINT,
                      reply_markup=kb.nav("a:set"))
 
 @admin_router.message(Command("toggle"))
@@ -61,4 +55,10 @@ async def s_cool(cb: CallbackQuery, state: FSMContext):
     await cb.answer()
     attuale = await db.get_int("cooldown_days")
     await state.set_state(Ask.wait)
+    await state.update_data(action="cooldown")
+    await _edit(cb.message, f"L'attesa è impostata a <b>{attuale} giorni</b>.\n\n"
+                            f"Da quanti giorni la vuoi?" + HINT, kb.nav("a:set"))
+
+@admin_router.callback_query(F.data == "s:group")
+async def s_group(cb: CallbackQuery, state: FSMContext):
 ```

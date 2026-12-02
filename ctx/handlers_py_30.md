@@ -1,12 +1,6 @@
 # handlers.py — parte 30/58
 
 ```
-             "I segnaposto sono i pezzi tra graffe, per esempio <code>{name}</code>. "
-             "Il bot li sostituisce da solo al momento dell'invio: tu scrivi "
-             "<code>{name}</code> e l'utente legge il suo nome. Servono perché la stessa "
-             "frase va bene per tutti. <b>Non vanno tradotti né cancellati</b>: se li "
-             "togli, quell'informazione sparisce dalla frase.", "",
-             "<b>Legenda</b>",
              "<code>{name}</code> → nome dell'utente",
              "<code>{bot}</code> → @ del bot",
              "<code>{days}</code> → giorni di attesa",
@@ -61,4 +55,10 @@ async def cb_frase(cb: CallbackQuery, state: FSMContext):
     SetTxt.privato, SetTxt.reclamo))
 async def set_frase(msg: Message, state: FSMContext):
     stato = await state.get_state()
+    setting = None
+    for _chiave, (_e, s, k, *_r) in FRASI.items():
+        if s.state == stato:
+            setting = k
+            break
+    if not setting:
 ```

@@ -1,12 +1,6 @@
 # handlers.py — parte 47/58
 
 ```
-                  InlineKeyboardMarkup(inline_keyboard=[nav] + bottoni + coda))
-
-@admin_router.callback_query(F.data.in_({"a:freem3u", "a:freextream",
-                                         "a:freestalker", "a:freeall"}))
-async def cb_free_kind(cb: CallbackQuery):
-    await cb.answer()
     kind = {"a:freem3u": "m3u", "a:freextream": "xtream",
             "a:freestalker": "stalker", "a:freeall": None}[cb.data]
     await _show_free(cb, kind, 0)
@@ -61,4 +55,10 @@ def _stato_corto(r):
         manca = (r["thanks_deadline"] - dt.datetime.now(dt.timezone.utc)).total_seconds()
         return f"⏳ {max(1, int(manca // 60))}m" if manca > 0 else "❌"
     return "—"
+
+
+async def _hist(target, filtro="all", page=0, edit=False):
+    try:
+        if filtro not in FILTRI_NOMI:
+            filtro = "all"
 ```

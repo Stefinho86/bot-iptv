@@ -1,12 +1,6 @@
 # handlers.py — parte 48/58
 
 ```
-
-
-async def _hist(target, filtro="all", page=0, edit=False):
-    try:
-        if filtro not in FILTRI_NOMI:
-            filtro = "all"
         st = await db.assignments_stats()
         tot = st["si"]
         if not tot:
@@ -61,4 +55,10 @@ async def _hist(target, filtro="all", page=0, edit=False):
                                                callback_data="a:man")])
         kbd_righe.append([InlineKeyboardButton(text="⬅️ Indietro",
                                                callback_data="a:menu")])
+        kbd_righe.append([InlineKeyboardButton(text="🏠 Menu",
+                                               callback_data="a:menu")])
+        testa = (f"<b>📤 Assegnazioni</b> · filtro <b>{FILTRI_NOMI[filtro]}</b> · "
+                 f"{quanti} voci · pagina {page + 1}/{pagine}\n"
+                 f"Totale {tot} · ✅ {st['si']} · ⏳ {st['attesa']} · "
+                 f"❌ {st['no']} · 🚫 {st['rev']}")
 ```

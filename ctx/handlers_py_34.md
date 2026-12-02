@@ -1,12 +1,6 @@
 # handlers.py — parte 34/58
 
 ```
-    await state.clear()
-    await _edit(cb.message, await _joke_text(), await _joke_kb())
-
-@admin_router.callback_query(F.data.startswith("j:"))
-async def cb_joke_act(cb: CallbackQuery, state: FSMContext):
-    cosa = cb.data.split(":")[1]
     if cosa == "toggle":
         await cb.answer("Aggiornato")
         cur = await db.get_int("joke_on")
@@ -61,4 +55,10 @@ async def set_joke_api(msg: Message, state: FSMContext):
 async def elenco_cmd(msg: Message, state: FSMContext):
     await state.clear()
     p = msg.text.split(maxsplit=1)
+    pagina = int(p[1]) - 1 if len(p) > 1 and p[1].strip().isdigit() else 0
+    await _mostra_utenti(msg, max(0, pagina), edit=False)
+
+@admin_router.message(Command("bannati"))
+async def bannati_cmd(msg: Message, state: FSMContext):
+    await state.clear()
 ```

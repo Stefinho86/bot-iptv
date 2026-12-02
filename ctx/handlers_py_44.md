@@ -1,12 +1,6 @@
 # handlers.py — parte 44/58
 
 ```
-    await msg.answer(testo_rip, reply_markup=kbd)
-
-@admin_router.callback_query(F.data.startswith("a:bsel:"))
-async def bulk_sel(cb: CallbackQuery):
-    cid = cb.data.split(":")[2]
-    await cb.answer()
     if cid not in BULK:
         return await cb.answer("Riepilogo scaduto", show_alert=True)
     testo, kbd = _bulk_page(cid, 0)
@@ -61,4 +55,10 @@ async def _bulk_test(msg, ids):
             try:
                 await msg.edit_text(f"Test {n}/{len(ids)} — superati {ok}, falliti {ko}")
             except Exception:
+                pass
+    fine = (f"Test finito: {ok} superati, {ko} non superati su {len(ids)}.\n"
+            f"Restano tutte in uso.")
+    try:
+        await msg.edit_text(fine, reply_markup=await kb.admin_menu())
+    except Exception:
 ```

@@ -1,6 +1,11 @@
 # bot.py — parte 5/6
 
 ```
+
+    if not via_relay:
+        print("--- TEST B: telegram diretto ---")
+        via_direct = await _get(getme, None, "telegram diretto")
+
     if not via_relay and not via_direct and proxy:
         print(f"--- TEST C: proxy {_mask(proxy)} ---")
         via_proxy = await _get(getme, proxy, "telegram via proxy")
@@ -56,9 +61,4 @@
         await db.close()
 
 
-async def supervisor():
-    logging.basicConfig(level=logging.INFO)
-    await start_health_once()
-    while True:
-        try:
 ```

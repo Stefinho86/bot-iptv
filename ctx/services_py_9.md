@@ -1,6 +1,10 @@
 # services.py — parte 9/10
 
 ```
+            if kind == "xtream":
+                coro = _test_xtream(s, payload)
+            elif kind == "stalker":
+                coro = _test_stalker(s, payload)
             else:
                 coro = _test_m3u(s, payload)
             return await asyncio.wait_for(coro, timeout=TEST_BUDGET)
@@ -57,8 +61,4 @@ def detect_many(text):
             else:
                 host, port = netloc, ""
             host = _host_voto(text, host.rsplit("@", 1)[-1])
-            server = f"{scheme}{host}" + (f":{port}" if port else "")
-            if "@" in netloc:
-                alts.append(f"{scheme}{netloc.split('@', 1)[1]}")
-        else:
 ```

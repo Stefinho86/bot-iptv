@@ -1,12 +1,6 @@
 # handlers.py — parte 50/58
 
 ```
-@admin_router.message(Command("revoca"))
-async def revoca_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    if len(p) > 1:
-        row = await db.revoke(int(p[1])) if p[1].isdigit() else None
         return await msg.answer("Revocata." if row else "ID assegnazione non valido.",
                                 reply_markup=await kb.admin_menu())
     await state.set_state(Ask.wait)
@@ -61,4 +55,10 @@ async def cb_ban(cb: CallbackQuery):
     await db.ban(uid, "deciso da admin")
     await db.log(cb.from_user.id, "ban", str(uid))
     await cb.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(
+        inline_keyboard=[[kb.open_row(uid)], kb.user_row(uid, True),
+                          [InlineKeyboardButton(text="🏠 Menu",
+                                                callback_data="a:menu")]]))
+
+
+@admin_router.callback_query(F.data.startswith("u:unban:"))
 ```

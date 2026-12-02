@@ -1,12 +1,6 @@
 # handlers.py — parte 32/58
 
 ```
-async def cb_pun(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.clear()
-    await _edit(cb.message, await _pun_text(), await _pun_kb())
-
-@admin_router.callback_query(F.data.startswith("pun:"))
 async def cb_pun_act(cb: CallbackQuery, state: FSMContext):
     cosa = cb.data.split(":")[1]
     if cosa == "azione":
@@ -61,4 +55,10 @@ async def cb_pun_act(cb: CallbackQuery, state: FSMContext):
 @admin_router.message(SetTxt.punizione)
 async def set_punizione(msg: Message, state: FSMContext):
     t = (msg.text or "").strip()
+    if not t:
+        return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:pun"))
+    if len(t) > 80:
+        return await msg.answer("Tienilo sotto gli 80 caratteri: va dentro due frasi.",
+                                reply_markup=kb.nav("a:pun"))
+    await db.set_setting("punizione", t)
 ```

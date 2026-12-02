@@ -1,12 +1,6 @@
 # handlers.py — parte 33/58
 
 ```
-    if not t:
-        return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:pun"))
-    if len(t) > 80:
-        return await msg.answer("Tienilo sotto gli 80 caratteri: va dentro due frasi.",
-                                reply_markup=kb.nav("a:pun"))
-    await db.set_setting("punizione", t)
     await state.clear()
     await msg.answer(f"Punizione impostata: <b>{_esc(t)}</b>",
                      reply_markup=await _pun_kb())
@@ -61,4 +55,10 @@ async def _joke_kb():
 @admin_router.callback_query(F.data == "a:joke")
 async def cb_joke(cb: CallbackQuery, state: FSMContext):
     await cb.answer()
+    await state.clear()
+    await _edit(cb.message, await _joke_text(), await _joke_kb())
+
+@admin_router.callback_query(F.data.startswith("j:"))
+async def cb_joke_act(cb: CallbackQuery, state: FSMContext):
+    cosa = cb.data.split(":")[1]
 ```

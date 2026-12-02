@@ -1,12 +1,6 @@
 # handlers.py — parte 22/58
 
 ```
-        if ha_attesa:
-            aid = await db.mark_thanked(msg.from_user.id)
-            if aid:
-                registrato = True
-                await db.log(msg.from_user.id, "thanks", "da gruppo")
-        if totale and not adm:
             return
         if dorme and not await orario.consenti("sil_g_conferme"):
             return
@@ -61,4 +55,10 @@ async def _controlla_ringraziamento(bot, uid, aid, minuti, nome, username):
         print(f"controlla_ringraziamento: {type(e).__name__}: {e}")
 async def _avvisa_punizione(bot, uid, row, minuti, nome, username):
     """Nessun comando a bot esterni: avviso nel gruppo + privato a tutti gli admin."""
+    if not await orario.consenti("sil_n_punizioni"):
+        await db.log(uid, "pun_notify",
+                     f"lista {row['list_id']} · saltato (fascia)")
+        return
+    punizione = (await db.get_setting("punizione") or "ammonizione").strip() or "ammonizione"
+    u = _pulisci_user(username)
 ```

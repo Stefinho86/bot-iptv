@@ -1,12 +1,6 @@
 # handlers.py — parte 46/58
 
 ```
-    await msg.answer(f"{testa}\n\n{tab}", reply_markup=await kb.admin_menu())
-
-@admin_router.callback_query(F.data == "a:free")
-async def cb_free(cb: CallbackQuery):
-    await cb.answer()
-    await _edit(cb.message, "Quali liste libere vuoi vedere?", kb.free_kinds())
 
 async def _show_free(cb, kind, page):
     per_page = 5
@@ -61,4 +55,10 @@ async def _show_free(cb, kind, page):
     coda.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
     testa = f"<b>📋 Libere</b> · {tot} · pagina {page + 1}/{pagine}"
     await _mostra(cb, f"{testa}\n\n{tab}\n\n" + "\n".join(dettagli),
+                  InlineKeyboardMarkup(inline_keyboard=[nav] + bottoni + coda))
+
+@admin_router.callback_query(F.data.in_({"a:freem3u", "a:freextream",
+                                         "a:freestalker", "a:freeall"}))
+async def cb_free_kind(cb: CallbackQuery):
+    await cb.answer()
 ```

@@ -1,12 +1,6 @@
 # handlers.py — parte 26/58
 
 ```
-
-@admin_router.callback_query(F.data == "a:menu")
-async def cb_menu(cb: CallbackQuery, state: FSMContext):
-    _pulisci(cb.from_user.id)
-    await state.clear()
-    await cb.answer()
     await _edit(cb.message, await _quadro(await db.stats()),
                 await kb.admin_menu())
 
@@ -61,4 +55,10 @@ async def cb_admin_add(cb: CallbackQuery, state: FSMContext):
                             "Mandami lo @username: funziona anche se non ha mai scritto al bot.\n"
                             "In alternativa l'ID numerico o un messaggio inoltrato." + HINT,
                 kb.nav("a:menu"))
+
+@admin_router.callback_query(F.data == "a:admin_del")
+async def cb_admin_del(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.set_state(Ask.wait)
+    await state.update_data(action="admin_del")
 ```

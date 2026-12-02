@@ -1,12 +1,6 @@
 # handlers.py — parte 20/58
 
 ```
-    if not await db.is_admin(msg.from_user.id, msg.from_user.username):
-        return await msg.answer("Sei un utente Telegram valido, ma non risulti tra gli "
-                                "amministratori del bot.")
-    await db.set_anon_verified(chat_id, msg.from_user.id)
-    if await db.get_group_id() == 0:
-        await db.set_setting("group_id", str(chat_id))
     nome = msg.from_user.first_name or "un admin"
     try:
         await bot.send_message(chat_id,
@@ -61,4 +55,10 @@ async def cb_get(cb: CallbackQuery, bot: Bot):
     await cb.answer("Te la mando in privato")
     testo = _fmt(await db.get_setting("ph_privato"),
                  name=_esc(cb.from_user.first_name or "bello"))
+    try:
+        await bot.send_message(cb.from_user.id, testo,
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="🎬 Ricevi la lista", callback_data="u:get")]]),
+            link_preview_options=NO_PREVIEW)
+    except Exception:
 ```

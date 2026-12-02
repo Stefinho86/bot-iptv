@@ -1,12 +1,6 @@
 # handlers.py — parte 41/58
 
 ```
-    await cb.answer("Rimanda le liste")
-    passo, testo = PROMPT[kind]
-    await state.update_data(kind=kind)
-    await state.set_state(passo)
-    await _edit(cb.message, testo + HINT, kb.nav("a:add"))
-
 @admin_router.callback_query(F.data.startswith("a:ok:"))
 async def add_confirm(cb: CallbackQuery, state: FSMContext):
     cid = cb.data.split(":")[2]
@@ -61,4 +55,10 @@ def _bulk_line(n, it):
         return (f"{n}. <b>XT</b>\n"
                 f"user: <code>{p['username']}</code>\n"
                 f"pass: <code>{p['password']}</code>\n"
+                f"<code>{p['server']}</code>")
+    if it["kind"] == "stalker":
+        return f"{n}. <b>ST</b> <code>{p['mac']}</code> · <code>{p['portal']}</code>"
+    return f"{n}. <b>M3U</b>\n<code>{p['url']}</code>"
+
+BULK_PER_PAGE = 10
 ```

@@ -1,12 +1,6 @@
 # handlers.py — parte 29/58
 
 ```
-        return await msg.answer("Orario non valido. Formato: 00:00",
-                                reply_markup=kb.nav("a:orario"))
-    await db.set_setting(chiave, valore)
-    await state.clear()
-    acceso, da, a = await orario.impostazioni()
-    avviso = orario._valida(da, a)
     testo = await _fascia_testo()
     if avviso:
         testo = f"⚠️ {avviso}\n\n{testo}"
@@ -61,4 +55,10 @@ async def _frasi_text():
              "Questi sono i testi che il bot manda agli utenti. Tocca una frase per "
              "riscriverla.", "",
              "<b>Che cosa sono i segnaposto</b>",
+             "I segnaposto sono i pezzi tra graffe, per esempio <code>{name}</code>. "
+             "Il bot li sostituisce da solo al momento dell'invio: tu scrivi "
+             "<code>{name}</code> e l'utente legge il suo nome. Servono perché la stessa "
+             "frase va bene per tutti. <b>Non vanno tradotti né cancellati</b>: se li "
+             "togli, quell'informazione sparisce dalla frase.", "",
+             "<b>Legenda</b>",
 ```

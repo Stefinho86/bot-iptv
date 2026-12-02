@@ -1,12 +1,6 @@
 # handlers.py — parte 51/58
 
 ```
-        inline_keyboard=[[kb.open_row(uid)], kb.user_row(uid, True),
-                          [InlineKeyboardButton(text="🏠 Menu",
-                                                callback_data="a:menu")]]))
-
-
-@admin_router.callback_query(F.data.startswith("u:unban:"))
 async def cb_unban(cb: CallbackQuery):
     pezzi = (cb.data or "").split(":")
     try:
@@ -61,4 +55,10 @@ async def reset_cmd(msg: Message, state: FSMContext):
     p = msg.text.split(maxsplit=1)
     if len(p) > 1:
         uid = await resolve_uid(msg.bot, p[1])
+        if not uid:
+            return await _need_target(msg)
+        await db.clear_next(uid)
+        return await msg.answer(f"Attesa azzerata per {uid}.",
+                                reply_markup=await kb.admin_menu())
+    await state.set_state(Ask.wait)
 ```

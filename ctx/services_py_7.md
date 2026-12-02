@@ -4,8 +4,12 @@
 async def _test_xtream(session, p):
     ultimo = "host non raggiungibile"
     buono = None
+    tentativi = 0
     for srv in [p["server"], *(p.get("alts") or [])]:
         for pwd in _pwd_varianti(p["password"]):
+            if tentativi >= 4:
+                break
+            tentativi += 1
             try:
                 st, body = await _api_xtream(session, srv, p["username"], pwd)
             except Exception as e:
@@ -28,7 +32,7 @@ async def _test_xtream(session, p):
                 continue
             buono = (srv, pwd, ui)
             break
-        if buono:
+        if buono or tentativi >= 4:
             break
     if not buono:
         return Result(False, ultimo)
@@ -57,8 +61,4 @@ async def _test_xtream(session, p):
             return Result(True, "ok", f, info)
 
     try:
-        st, corpo = await _get(
-            session, f"{base}/get.php?username={p['username']}&password={p['password']}"
-                     f"&type=m3u_plus&output=m3u8", timeout=30)
-    except Exception as e:
 ```

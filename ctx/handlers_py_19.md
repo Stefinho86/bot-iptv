@@ -1,12 +1,6 @@
 # handlers.py — parte 19/58
 
 ```
-                    f"Lista: L#{r['list_id']}\n"
-                    f"Data: {_ora(r['assigned_at'])}\n"
-                    f"Stato attuale: {_stato_thanks(r)}",
-                    InlineKeyboardMarkup(inline_keyboard=bottoni))
-    except Exception as e:
-        await _avvisa(cb, e)
 
 # ==================== VERIFICA ANONIMI ====================
 async def _ask_verify(target, bot, edit=False):
@@ -61,4 +55,10 @@ async def start_verify(msg: Message, command: CommandObject, bot: Bot):
     if not chat_id:
         return await msg.answer("Link scaduto o non valido. Torna nel gruppo e riprova.")
     await db.touch_user(msg.from_user.id, msg.from_user.username, msg.from_user.full_name)
+    if not await db.is_admin(msg.from_user.id, msg.from_user.username):
+        return await msg.answer("Sei un utente Telegram valido, ma non risulti tra gli "
+                                "amministratori del bot.")
+    await db.set_anon_verified(chat_id, msg.from_user.id)
+    if await db.get_group_id() == 0:
+        await db.set_setting("group_id", str(chat_id))
 ```

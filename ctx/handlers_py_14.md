@@ -1,11 +1,6 @@
 # handlers.py — parte 14/58
 
 ```
-        righe.append(numeri)
-    righe.append(_nav_pagine(prefisso, page, pagine))
-    righe += _coda_pagina()
-    return righe
-
 async def _mostra_utenti(msg, page, edit=True, cb=None, nota="", ok_testo=""):
     try:
         if msg is None:
@@ -61,4 +56,9 @@ async def _mostra_bannati(msg, page, edit=True, cb=None, nota="", ok_testo=""):
             errore = await _pubblica(msg, "Nessun utente bannato.", kbd, kbd, edit)
             return await _esito(cb, errore, nota, ok_testo)
         page, pagine, righe = _taglio(tutti, page)
+        inizio = page * PER_PAGE
+        con_url, senza_url, corpo = [], [], []
+        for scarto, r in enumerate(righe, 1):
+            n = inizio + scarto
+            link = _link(r["user_id"], r["username"])
 ```

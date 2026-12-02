@@ -13,6 +13,11 @@
 
 
 async def _avvisa_admin(bot):
+    sha = (os.getenv("GITHUB_SHA") or "").strip()
+    if sha:
+        if await db.get_setting("ultimo_commit") == sha:
+            return
+        await db.set_setting("ultimo_commit", sha)
     testo = ("♻️ <b>Nuova versione attiva</b>\n\n"
              "Il bot è stato aggiornato. Riapri il pannello con /admin: "
              "i pulsanti vecchi possono essere diversi.")
@@ -56,9 +61,4 @@ async def run_once():
     if api:
         print("--- TEST R: relay ---")
         via_relay = await _get(getme, None, "telegram via relay")
-
-    if not via_relay:
-        print("--- TEST B: telegram diretto ---")
-        via_direct = await _get(getme, None, "telegram diretto")
-
 ```

@@ -1,12 +1,6 @@
 # handlers.py — parte 56/58
 
 ```
-    await state.update_data(action="cooldown")
-    await _edit(cb.message, f"L'attesa è impostata a <b>{attuale} giorni</b>.\n\n"
-                            f"Da quanti giorni la vuoi?" + HINT, kb.nav("a:set"))
-
-@admin_router.callback_query(F.data == "s:group")
-async def s_group(cb: CallbackQuery, state: FSMContext):
     await cb.answer()
     await state.set_state(Ask.wait)
     await state.update_data(action="setgroup")
@@ -61,4 +55,10 @@ async def ask_input(msg: Message, state: FSMContext):
     if action == "cooldown":
         if not raw.strip().isdigit():
             return await msg.answer("Serve un numero. Riprova o scrivi /annulla.",
+                                    reply_markup=kb.nav("a:set"))
+        await db.set_setting("cooldown_days", raw.strip())
+        await state.clear()
+        return await msg.answer(f"Attesa impostata a {raw.strip()} giorni.",
+                                reply_markup=await kb.admin_menu())
+
 ```

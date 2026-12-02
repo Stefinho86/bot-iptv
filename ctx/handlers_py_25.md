@@ -1,12 +1,6 @@
 # handlers.py — parte 25/58
 
 ```
-        frase = _fmt(await db.get_setting("ph_consegna"),
-                     name=_esc(nome), days=days, bot=bot_tag)
-        caption = (f"<b>La tua lista IPTV</b> (#{chosen['id']})\n\n"
-                   f"{_payload_text(chosen['kind'], payload)}\n\n"
-                   f"Prossima lista: <b>{_ora(exp)}</b>\n\n"
-                   f"{frase}")
         if shot and await db.get_int("send_proof") == 1:
             await _foto(shot, caption)
             shot.unlink(missing_ok=True)
@@ -61,4 +55,10 @@ async def deverifica_cmd(msg: Message):
 async def cb_verify(cb: CallbackQuery, bot: Bot):
     await cb.answer()
     await _ask_verify(cb.message, bot, edit=True)
+
+@admin_router.callback_query(F.data == "a:menu")
+async def cb_menu(cb: CallbackQuery, state: FSMContext):
+    _pulisci(cb.from_user.id)
+    await state.clear()
+    await cb.answer()
 ```

@@ -1,12 +1,6 @@
 # handlers.py — parte 23/58
 
 ```
-    if not await orario.consenti("sil_n_punizioni"):
-        await db.log(uid, "pun_notify",
-                     f"lista {row['list_id']} · saltato (fascia)")
-        return
-    punizione = (await db.get_setting("punizione") or "ammonizione").strip() or "ammonizione"
-    u = _pulisci_user(username)
     menzione = f"@{u}" if u else f'<a href="tg://user?id={uid}">{_esc(nome)}</a>'
     valori = {"user": menzione, "name": _esc(nome), "id": uid, "minuti": minuti,
               "punizione": _esc(punizione), "lista": row["list_id"],
@@ -61,4 +55,10 @@ async def deliver(msg, user, bot, adm=False, dove=None):
         return await msg.answer_photo(FSInputFile(path), caption=caption,
                                       link_preview_options=NO_PREVIEW)
 
+    if await db.get_int("enabled") == 0 and not adm:
+        return await _say("Bot momentaneamente spento. Riprova più tardi.")
+    await db.touch_user(uid, user.username, user.full_name)
+    u = await db.get_user(uid)
+    if u and u["banned"]:
+        return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
 ```

@@ -1,12 +1,6 @@
 # handlers.py — parte 21/58
 
 ```
-    try:
-        await bot.send_message(cb.from_user.id, testo,
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="🎬 Ricevi la lista", callback_data="u:get")]]),
-            link_preview_options=NO_PREVIEW)
-    except Exception:
         try:
             await cb.message.answer(testo, reply_markup=_kbd_privato(await bot.me()),
                                     link_preview_options=NO_PREVIEW)
@@ -61,4 +55,10 @@ async def mention_any(msg: Message, bot: Bot):
 
     if esito == "ringraziamento":
         registrato = False
+        if ha_attesa:
+            aid = await db.mark_thanked(msg.from_user.id)
+            if aid:
+                registrato = True
+                await db.log(msg.from_user.id, "thanks", "da gruppo")
+        if totale and not adm:
 ```

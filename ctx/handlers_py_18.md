@@ -1,12 +1,6 @@
 # handlers.py — parte 18/58
 
 ```
-                callback_data=f"a:manl:{r['id']}:{uid}")])
-        bottoni.append([InlineKeyboardButton(text="⬅️ Indietro",
-                                             callback_data=f"a:man:{page}:{page}")])
-        bottoni.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
-        chi = _nome(utente) if utente else str(uid)
-        await cb.answer()
         await _edit(cb.message,
                     f"<b>🖐 {_esc(chi)}</b> · ID <code>{uid}</code>\n\n"
                     f"Liste prese: <b>{len(righe)}</b>. Scegline una per cambiarne lo stato.",
@@ -61,4 +55,10 @@ async def cb_man_set(cb: CallbackQuery):
         await cb.answer("Ringraziato" if si else "Non ringraziato")
         await _edit(cb.message,
                     f"<b>Assegnazione #{aid}</b>\n\n"
+                    f"Lista: L#{r['list_id']}\n"
+                    f"Data: {_ora(r['assigned_at'])}\n"
+                    f"Stato attuale: {_stato_thanks(r)}",
+                    InlineKeyboardMarkup(inline_keyboard=bottoni))
+    except Exception as e:
+        await _avvisa(cb, e)
 ```

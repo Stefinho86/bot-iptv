@@ -1,12 +1,6 @@
 # handlers.py — parte 45/58
 
 ```
-                pass
-    fine = (f"Test finito: {ok} superati, {ko} non superati su {len(ids)}.\n"
-            f"Restano tutte in uso.")
-    try:
-        await msg.edit_text(fine, reply_markup=await kb.admin_menu())
-    except Exception:
         try:
             await msg.answer(fine, reply_markup=await kb.admin_menu())
         except Exception:
@@ -61,4 +55,10 @@ async def free_cmd(msg: Message, state: FSMContext):
     valide = sum(1 for r in rows if not r.get("scadenza") or r["scadenza"] > adesso)
     testa = (f"<b>📋 Liste libere</b> · {len(rows)} totali · "
              f"{valide} valide · {len(rows) - valide} scadute")
+    await msg.answer(f"{testa}\n\n{tab}", reply_markup=await kb.admin_menu())
+
+@admin_router.callback_query(F.data == "a:free")
+async def cb_free(cb: CallbackQuery):
+    await cb.answer()
+    await _edit(cb.message, "Quali liste libere vuoi vedere?", kb.free_kinds())
 ```

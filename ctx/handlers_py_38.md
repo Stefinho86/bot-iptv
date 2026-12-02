@@ -1,12 +1,6 @@
 # handlers.py — parte 38/58
 
 ```
-    indietro = f"a:b:{item['kind']}"
-    dup = await db.lista_simile(item["kind"], item["payload"])
-    if dup:
-        vecchio = {"kind": dup["kind"], "payload": json.loads(dup["payload"])}
-        stato = {"free": "libera", "assigned": "già assegnata"}.get(dup["status"],
-                                                                    dup["status"])
         text = (f"⚠️ <b>Attenzione: lista già presente</b>\n\n"
                 f"Corrisponde alla lista <b>#{dup['id']}</b> ({stato}):\n"
                 f"{preview(vecchio)}\n\n"
@@ -61,4 +55,10 @@ async def add_x_server(msg: Message, state: FSMContext):
         s = "http://" + s
     if not re.match(r"^https?://[^\s/]+", s):
         return await msg.answer("Indirizzo non valido. Esempio: http://host:8080",
+                                reply_markup=kb.nav("a:add"))
+    await state.update_data(server=s.rstrip("/"))
+    await state.set_state(Add.x_user)
+    await msg.answer("Ora l'utente.", reply_markup=kb.nav("a:b:xserver"))
+
+@admin_router.message(Add.x_user, F.text)
 ```

@@ -1,11 +1,6 @@
 # handlers.py — parte 16/58
 
 ```
-@admin_router.callback_query(F.data.startswith("lu"))
-async def cb_utenti_vecchio(cb: CallbackQuery):
-    pagina, corrente = _coppia(cb.data)
-    await _apri_utenti(cb, pagina, corrente)
-
 @page_router.callback_query(F.data == "a:banned")
 @admin_router.callback_query(F.data == "a:banned")
 async def cb_banned(cb: CallbackQuery):
@@ -61,4 +56,9 @@ def _stato_thanks(r):
 @admin_router.callback_query(F.data == "a:man")
 async def cb_man(cb: CallbackQuery):
     await _man_utenti(cb, 0)
+
+@admin_router.callback_query(F.data.startswith("a:man:"))
+async def cb_man_pagina(cb: CallbackQuery):
+    pezzi = (cb.data or "").split(":")
+    try:
 ```

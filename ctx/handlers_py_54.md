@@ -1,12 +1,6 @@
 # handlers.py — parte 54/58
 
 ```
-    pezzi = (cb.data or "").split(":", 2)
-    if len(pezzi) < 3 or not pezzi[2]:
-        return await cb.answer("Pulsante non valido", show_alert=True)
-    nome = pezzi[2]
-    await cb.answer("Rimosso")
-    await db.del_admin_name(nome)
     await db.log(cb.from_user.id, "admin_del_name", nome)
     await _show_admins(cb)
 
@@ -61,4 +55,10 @@ async def setgroup_cmd(msg: Message, state: FSMContext):
 async def setlink_cmd(msg: Message, state: FSMContext):
     await state.clear()
     p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        await db.set_setting("group_link", p[1].strip())
+        return await msg.answer("Link salvato.", reply_markup=await kb.admin_menu())
+    await state.set_state(Ask.wait)
+    await state.update_data(action="setlink")
+    await msg.answer("Mandami il link d'invito del gruppo (https://t.me/+...)." + HINT,
 ```

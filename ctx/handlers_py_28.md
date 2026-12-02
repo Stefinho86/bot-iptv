@@ -1,12 +1,6 @@
 # handlers.py — parte 28/58
 
 ```
-    await db.set_setting("silenzio_on", "0" if cur else "1")
-    await db.log(cb.from_user.id, "silenzio", "spenta" if cur else "attivata")
-    await cb.answer("Fascia spenta" if cur else "Fascia attivata")
-    await _mostra_fascia(cb.message, edit=True)
-
-@admin_router.callback_query(F.data == "o:totale")
 async def cb_orario_totale(cb: CallbackQuery):
     cur = await db.get_int("sil_totale")
     await db.set_setting("sil_totale", "0" if cur else "1")
@@ -61,4 +55,10 @@ async def cb_orario_flag(cb: CallbackQuery):
 async def _salva_orario(msg, state, chiave):
     valore = orario.normalizza(msg.text or "")
     if not valore:
+        return await msg.answer("Orario non valido. Formato: 00:00",
+                                reply_markup=kb.nav("a:orario"))
+    await db.set_setting(chiave, valore)
+    await state.clear()
+    acceso, da, a = await orario.impostazioni()
+    avviso = orario._valida(da, a)
 ```

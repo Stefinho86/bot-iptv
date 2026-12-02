@@ -1,6 +1,10 @@
 # services.py — parte 10/10
 
 ```
+            server = f"{scheme}{host}" + (f":{port}" if port else "")
+            if "@" in netloc:
+                alts.append(f"{scheme}{netloc.split('@', 1)[1]}")
+        else:
             server = _base(raw)
         add({"kind": "xtream", "label": f"{server} · {user}",
              "payload": {"server": server, "username": user,

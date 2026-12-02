@@ -1,12 +1,6 @@
 # handlers.py — parte 49/58
 
 ```
-        kbd_righe.append([InlineKeyboardButton(text="🏠 Menu",
-                                               callback_data="a:menu")])
-        testa = (f"<b>📤 Assegnazioni</b> · filtro <b>{FILTRI_NOMI[filtro]}</b> · "
-                 f"{quanti} voci · pagina {page + 1}/{pagine}\n"
-                 f"Totale {tot} · ✅ {st['si']} · ⏳ {st['attesa']} · "
-                 f"❌ {st['no']} · 🚫 {st['rev']}")
         corpo_testo = f"{testa}\n\n{tab}" if rows else f"{testa}\n\n<i>Nessuna voce.</i>"
         kbd = InlineKeyboardMarkup(inline_keyboard=kbd_righe)
         if edit:
@@ -61,4 +55,10 @@ async def revoke_cb(cb: CallbackQuery):
     await _hist(cb.message, filtro, page, edit=True)
 
 
+@admin_router.message(Command("revoca"))
+async def revoca_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        row = await db.revoke(int(p[1])) if p[1].isdigit() else None
 ```
