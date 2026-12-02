@@ -2801,6 +2801,14 @@ async def cb_del_selected(cb: CallbackQuery):
     await _edit(cb.message, f"🗑 Eliminate {fatte} liste.\n\nPannello:",
                 await kb.admin_menu())
 
+FILTRI_NOMI = {
+    "all": "📚 Tutte",
+    "attesa": "⏳ In attesa",
+    "ok": "✅ Ringraziate",
+    "ko": "❌ Non ringraziate",
+    "rev": "↩️ Revocate",
+}
+
 @admin_router.message(Command("assegnazioni"))
 async def hist_cmd(msg: Message, state: FSMContext):
     await state.clear()
