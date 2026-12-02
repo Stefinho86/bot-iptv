@@ -11,6 +11,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Spezza i sorgenti
         run: |
           python3 - <<'PY'
@@ -52,5 +54,7 @@ jobs:
           git config user.name context-bot
           git config user.email bot@local
           git add ctx
+          git fetch origin main
+          git reset --soft origin/main
           git commit -m "aggiorna contesto" || exit 0
           git push origin HEAD:main
