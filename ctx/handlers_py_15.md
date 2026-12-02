@@ -1,154 +1,64 @@
-# handlers.py — parte 15/23
+# handlers.py — parte 15/56
 
 ```
+        inizio = page * PER_PAGE
+        con_url, senza_url, corpo = [], [], []
+        for scarto, r in enumerate(righe, 1):
+            n = inizio + scarto
+            link = _link(r["user_id"], r["username"])
+            azione = f"lb:unban:{r['user_id']}:{page}"
+            corpo.append([str(n), _nome(r), _utente(r), str(r["user_id"]),
+                          r["ban_reason"] or "—"])
+            con_url.append([
+                InlineKeyboardButton(text=_etichetta_btn(n, r), url=link),
+                InlineKeyboardButton(text="♻️", callback_data=azione),
+            ])
+            senza_url.append([
+                InlineKeyboardButton(text=_etichetta_btn(n, r), callback_data="a:noop"),
+                InlineKeyboardButton(text="♻️", callback_data=azione),
+            ])
+        tab = _tabella(["#", "NOME", "USERNAME", "ID", "MOTIVO"], corpo,
+                       larghezze=[3, 16, 14, 12, 20])
+        testa = (f"<b>🚫 Utenti bannati</b> · {tot} · pagina {page + 1}/{pagine}\n"
+                 f"Tocca il numero o il nome per aprire la chat.")
+        testo = f"{testa}\n\n{tab}"
+        errore = await _pubblica(
+            msg, testo,
+            InlineKeyboardMarkup(inline_keyboard=con_url + _chiusura("a:n", page, pagine)),
+            InlineKeyboardMarkup(inline_keyboard=senza_url + _chiusura("a:n", page, pagine)),
+            edit)
+        await _esito(cb, errore, nota or f"Sei già a pagina {page + 1} di {pagine}",
+                     ok_testo)
+    except Exception as e:
+        await _avvisa(cb, e)
 
-# ==================== INSERIMENTO LISTE ====================
-@admin_router.message(Command("aggiungi"))
-async def add_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    await msg.answer("Che tipo di lista vuoi inserire?", reply_markup=kb.kinds())
-
-@admin_router.callback_query(F.data == "a:add")
-async def cb_add(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.clear()
-    await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
-
-PROMPT = {
-    "m3u": (Add.m3u,
-            "Mandami il link M3U.\n\n"
-            "Va bene qualsiasi forma: <code>.m3u</code>, <code>.m3u8</code>, oppure "
-            "<code>get.php?username=...&amp;password=...&amp;type=m3u_plus</code>.\n"
-            "Puoi anche incollare più link, uno per riga."),
-    "xtream": (Add.x_server,
-               "Mandami indirizzo e porta del pannello.\n\n"
-               "Esempio: <code>http://host:8080</code>\n"
-               "Per più liste: indirizzo, utente e password, una lista ogni tre righe, "
-               "separate da una riga vuota."),
-    "stalker": (Add.s_portal,
-                "Mandami indirizzo e porta del portale.\n\n"
-                "Esempio: <code>http://host:8080/c/</code>\n"
-                "Per più liste: portale e MAC, una lista ogni due righe, "
-                "separate da una riga vuota."),
-}
-
-@admin_router.callback_query(F.data == "a:cancel")
-async def add_cancel(cb: CallbackQuery, state: FSMContext):
-    await cb.answer("Annullato")
-    _pulisci(cb.from_user.id)
-    await state.clear()
-    await _edit(cb.message, await _quadro(await db.stats()), await kb.admin_menu())
-
-@admin_router.callback_query(F.data.startswith("a:b:"))
-async def cb_back(cb: CallbackQuery, state: FSMContext):
-    dest = cb.data.split(":", 2)[2]
-    await cb.answer("Indietro")
-    if dest == "menu":
-        _pulisci(cb.from_user.id)
-        await state.clear()
-        return await _edit(cb.message, await _quadro(await db.stats()),
-                           await kb.admin_menu())
-    if dest == "kinds":
-        _pulisci(cb.from_user.id)
-        await state.clear()
-        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
-    if dest == "set":
-        await state.clear()
-        return await _edit(cb.message, "Impostazioni", await _settings_kb())
-    if dest == "hist":
-        await state.clear()
-        return await _hist(cb.message, edit=True)
-    if dest == "xserver":
-        d = await state.get_data()
-        d.pop("server", None)
-        d.pop("username", None)
-        await state.set_data(d)
-        await state.set_state(Add.x_server)
-        testo = ("Mandami indirizzo e porta del pannello.\n\n"
-                 "Esempio: <code>http://host:8080</code>")
-        return await _edit(cb.message, testo + HINT, kb.nav("a:add"))
-    if dest == "xuser":
-        d = await state.get_data()
-        if not d.get("server"):
-            await state.set_state(Add.x_server)
-            testo = ("Prima l'indirizzo del pannello, poi l'utente.\n\n"
-                     "Esempio: <code>http://host:8080</code>")
-            return await _edit(cb.message, testo + HINT, kb.nav("a:add"))
-        await state.set_state(Add.x_user)
-        return await _edit(cb.message, "Ora l'utente." + HINT, kb.nav("a:b:xserver"))
-    if dest == "sportal":
-        d = await state.get_data()
-        d.pop("portal", None)
-        await state.set_data(d)
-        await state.set_state(Add.s_portal)
-        testo = ("Mandami indirizzo e porta del portale.\n\n"
-                 "Esempio: <code>http://host:8080/c/</code>")
-        return await _edit(cb.message, testo + HINT, kb.nav("a:add"))
-    if dest in PROMPT:
-        _pulisci(cb.from_user.id)
-        passo, testo = PROMPT[dest]
-        await state.update_data(kind=dest)
-        await state.set_state(passo)
-        return await _edit(cb.message, testo + HINT, kb.nav("a:add"))
-    _pulisci(cb.from_user.id)
-    await state.clear()
-    await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
-
-@admin_router.callback_query(F.data.startswith("a:k:"))
-async def cb_kind(cb: CallbackQuery, state: FSMContext):
-    kind = cb.data.split(":")[2]
-    if kind == "bulk":
-        await cb.answer()
-        await state.clear()
-        await state.update_data(kind="bulk")
-        await state.set_state(Add.bulk)
-        await _edit(cb.message,
-                    "Mandami il <b>file .txt</b>, uno <b>screenshot</b> con le liste nella "
-                    "didascalia, oppure incolla il testo.\n"
-                    "Riconosco Xtream, M3U e Stalker, scarto le copie e ti mostro cosa ho "
-                    "trovato prima di salvare." + HINT, kb.nav("a:add"))
+async def _apri_utenti(cb, page, corrente=None):
+    if not await _sono_admin(cb):
         return
-    if kind not in PROMPT:
-        await cb.answer("Scegli un tipo")
-        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
-    await cb.answer()
-    await state.clear()
-    await state.update_data(kind=kind)
-    passo, testo = PROMPT[kind]
-    await state.set_state(passo)
-    await _edit(cb.message, testo + HINT, kb.nav("a:add"))
+    nota = f"Sei già a pagina {page + 1}" if corrente is not None and page == corrente else ""
+    await _mostra_utenti(cb.message, page, edit=True, cb=cb, nota=nota)
 
-async def _ask_confirm(target, state: FSMContext, item):
-    cid = uuid.uuid4().hex[:10]
-    item["uid"] = target.from_user.id
-    TMP[cid] = item
-    await state.update_data(kind=item["kind"])
-    await state.set_state(Add.confirm)
-    indietro = f"a:b:{item['kind']}"
-    dup = await db.lista_simile(item["kind"], item["payload"])
-    if dup:
-        vecchio = {"kind": dup["kind"], "payload": json.loads(dup["payload"])}
-        stato = {"free": "libera", "assigned": "già assegnata"}.get(dup["status"],
-                                                                    dup["status"])
-        text = (f"⚠️ <b>Attenzione: lista già presente</b>\n\n"
-                f"Corrisponde alla lista <b>#{dup['id']}</b> ({stato}):\n"
-                f"{preview(vecchio)}\n\n"
-                f"──────────\n\n<b>Stai inserendo:</b>\n{preview(item)}\n\n"
-                f"La aggiungo lo stesso?")
-        kbd = kb.doppione(cid, indietro)
-    else:
-        text = f"Confermi questo inserimento?\n\n{preview(item)}"
-        kbd = kb.confirm(cid, indietro)
-    if isinstance(target, CallbackQuery):
-        await target.answer()
-        await _edit(target.message, text, kbd)
-    else:
-        await target.answer(text, reply_markup=kbd)
+async def _apri_bannati(cb, page, corrente=None):
+    if not await _sono_admin(cb):
+        return
+    nota = f"Sei già a pagina {page + 1}" if corrente is not None and page == corrente else ""
+    await _mostra_bannati(cb.message, page, edit=True, cb=cb, nota=nota)
 
-async def _mostra_multiplo(target, state: FSMContext, kind, items):
-    cid = uuid.uuid4().hex[:10]
-    MULTI[cid] = {"items": items, "kind": kind, "uid": target.from_user.id}
-    await state.update_data(kind=kind)
-    await state.set_state(Add.confirm)
-    mostra = items[:MAX_ANTEPRIMA]
+@page_router.callback_query(F.data == "a:noop")
+@admin_router.callback_query(F.data == "a:noop")
+async def cb_noop(cb: CallbackQuery):
+    await _esito(cb, None)
+
+@page_router.callback_query(F.data == "a:allusers")
+@admin_router.callback_query(F.data == "a:allusers")
+async def cb_allusers(cb: CallbackQuery):
+    await _apri_utenti(cb, 0)
+
+@page_router.callback_query(F.data.startswith("a:u:"))
+@admin_router.callback_query(F.data.startswith("a:u:"))
+async def cb_utenti_pagina(cb: CallbackQuery):
+    pagina, corrente = _coppia(cb.data)
+    await _apri_utenti(cb, pagina, corrente)
+
+@page_router.callback_query(F.data.startswith("lu"))
 ```

@@ -1,22 +1,64 @@
-# handlers.py — parte 23/23
+# handlers.py — parte 23/56
 
 ```
-        return await msg.answer("Azione sconosciuta, riprova.",
-                                reply_markup=await kb.admin_menu())
+    if not await orario.consenti("sil_n_punizioni"):
+        await db.log(uid, "pun_notify",
+                     f"lista {row['list_id']} · saltato (fascia)")
+        return
+    punizione = (await db.get_setting("punizione") or "ammonizione").strip() or "ammonizione"
+    u = _pulisci_user(username)
+    menzione = f"@{u}" if u else f'<a href="tg://user?id={uid}">{_esc(nome)}</a>'
+    valori = {"user": menzione, "name": _esc(nome), "id": uid, "minuti": minuti,
+              "punizione": _esc(punizione), "lista": row["list_id"],
+              "quando": _ora(dt.datetime.now(dt.timezone.utc))}
 
-    await state.clear()
-    await msg.answer(testo, reply_markup=await kb.admin_menu())
+    gid = await db.get_group_id()
+    if gid:
+        try:
+            await bot.send_message(gid,
+                _fmt(await db.get_setting("pun_gruppo"), **valori),
+                link_preview_options=NO_PREVIEW)
+        except Exception as e:
+            print(f"avviso gruppo: {type(e).__name__}: {e}")
 
-# ==================== PARACADUTE ====================
-@admin_router.callback_query(F.data.startswith("a:"))
-async def cb_fallback_a(cb: CallbackQuery):
-    await cb.answer("Azione non disponibile, riapri il pannello con /admin")
+    destinatari = set(config.SUPER_ADMINS)
+    for r in await db.all_admins():
+        destinatari.add(r["user_id"])
+    destinatari.discard(uid)
 
-@admin_router.callback_query(F.data.startswith("s:"))
-async def cb_fallback_s(cb: CallbackQuery):
-    await cb.answer("Azione non disponibile, riapri le impostazioni con /admin")
+    testo = _fmt(await db.get_setting("pun_admin"), **valori)
+    inviati = 0
+    for admin_id in destinatari:
+        try:
+            await bot.send_message(admin_id, testo, link_preview_options=NO_PREVIEW)
+            inviati += 1
+        except Exception as e:
+            print(f"avviso admin {admin_id}: {type(e).__name__}: {e}")
+    await db.log(uid, "pun_notify", f"lista {row['list_id']} · {inviati} admin")
 
-@admin_router.callback_query(F.data.startswith("o:"))
-async def cb_fallback_o(cb: CallbackQuery):
-    await cb.answer("Voce non disponibile, riapri con /orario")
+    if not inviati and gid:
+        try:
+            await bot.send_message(gid,
+                "ℹ️ Nessun admin raggiungibile in privato: provvedete voi.",
+                link_preview_options=NO_PREVIEW)
+        except Exception:
+            pass
+
+async def deliver(msg, user, bot, adm=False, dove=None):
+    uid = user.id
+
+    async def _say(testo, kbd=None):
+        if dove:
+            return await bot.send_message(dove, testo, reply_markup=kbd,
+                                          link_preview_options=NO_PREVIEW)
+        return await msg.answer(testo, reply_markup=kbd,
+                                link_preview_options=NO_PREVIEW)
+
+    async def _foto(path, caption):
+        if dove:
+            return await bot.send_photo(dove, FSInputFile(path), caption=caption,
+                                        link_preview_options=NO_PREVIEW)
+        return await msg.answer_photo(FSInputFile(path), caption=caption,
+                                      link_preview_options=NO_PREVIEW)
+
 ```

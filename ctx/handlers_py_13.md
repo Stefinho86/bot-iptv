@@ -1,154 +1,64 @@
-# handlers.py — parte 13/23
+# handlers.py — parte 13/56
 
 ```
-    SetTxt.privato, SetTxt.reclamo))
-async def set_frase(msg: Message, state: FSMContext):
-    stato = await state.get_state()
-    setting = None
-    for _chiave, (_e, s, k, *_r) in FRASI.items():
-        if s.state == stato:
-            setting = k
-            break
-    if not setting:
-        await state.clear()
-        return await msg.answer("Frase non riconosciuta, riapri le impostazioni.",
-                                reply_markup=await kb.admin_menu())
-    if not (msg.text or "").strip():
-        return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:frasi"))
-    await db.set_setting(setting, msg.html_text)
-    await state.clear()
-    await msg.answer("Frase aggiornata.", reply_markup=await _frasi_kb())
+        await cb.answer("Non sei amministratore", show_alert=True)
+    except Exception:
+        pass
+    return False
 
-@admin_router.message(SetTxt.minuti)
-async def set_minuti(msg: Message, state: FSMContext):
-    n = (msg.text or "").strip()
-    if not n.isdigit() or int(n) < 1:
-        return await msg.answer("Serve un numero di minuti maggiore di zero.",
-                                reply_markup=kb.nav("a:frasi"))
-    await db.set_setting("thanks_min", n)
-    await state.clear()
-    await msg.answer(f"Tempo di ringraziamento impostato a {n} minuti.",
-                     reply_markup=await _frasi_kb())
+def _pagine(tot, per=PER_PAGE):
+    return max(1, (tot + per - 1) // per)
 
-# ==================== PUNIZIONE MANCATO RINGRAZIAMENTO ====================
-PUN_HINT = ("\n\nSegnaposto: <code>{user}</code> menzione dell'utente, <code>{name}</code> "
-            "nome, <code>{id}</code> ID, <code>{minuti}</code> minuti, "
-            "<code>{punizione}</code> punizione, <code>{lista}</code> numero lista, "
-            "<code>{quando}</code> data e ora.")
+def _taglio(righe, page, per=PER_PAGE):
+    pagine = _pagine(len(righe), per)
+    page = max(0, min(int(page), pagine - 1))
+    fetta = righe[page * per:(page + 1) * per]
+    if not fetta and page > 0:
+        page = 0
+        fetta = righe[:per]
+        pagine = _pagine(len(righe), per)
+    return page, pagine, fetta
 
-async def _pun_text():
-    punizione = _esc(await db.get_setting("punizione"))
-    gruppo = await db.get_setting("pun_gruppo")
-    admin = await db.get_setting("pun_admin")
-    destinatari = set(config.SUPER_ADMINS)
-    for r in await db.all_admins():
-        destinatari.add(r["user_id"])
-    return ("<b>⚖️ Punizione per mancato ringraziamento</b>\n\n"
-            "Allo scadere dei minuti il bot non lancia comandi a bot esterni: avvisa nel "
-            "gruppo l'utente e manda un privato a tutti gli admin e superadmin, che "
-            "applicano la punizione a mano.\n\n"
-            f"<b>Punizione impostata</b>\n{punizione}\n\n"
-            f"<b>Messaggio nel gruppo</b>\n{gruppo}\n\n"
-            f"<b>Messaggio agli admin</b>\n{admin}\n\n"
-            f"Destinatari del privato: <b>{len(destinatari)}</b> admin e superadmin.")
-
-async def _pun_kb():
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="✏️ Cambia punizione", callback_data="pun:azione")],
-        [InlineKeyboardButton(text="✏️ Messaggio nel gruppo", callback_data="pun:gruppo")],
-        [InlineKeyboardButton(text="✏️ Messaggio agli admin", callback_data="pun:admin")],
-        [InlineKeyboardButton(text="🧪 Prova messaggio admin", callback_data="pun:prova")],
-        [InlineKeyboardButton(text="♻️ Ripristina predefiniti", callback_data="pun:reset")],
-        [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:set")],
-        [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
-    ])
-
-@admin_router.callback_query(F.data == "a:pun")
-async def cb_pun(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.clear()
-    await _edit(cb.message, await _pun_text(), await _pun_kb())
-
-@admin_router.callback_query(F.data.startswith("pun:"))
-async def cb_pun_act(cb: CallbackQuery, state: FSMContext):
-    cosa = cb.data.split(":")[1]
-    if cosa == "azione":
-        await cb.answer()
-        attuale = _esc(await db.get_setting("punizione"))
-        await state.set_state(SetTxt.punizione)
-        return await _edit(cb.message, "Che punizione si applica a chi non ringrazia?\n\n"
-                                       f"Attuale: <b>{attuale}</b>\n\n"
-                                       "Testo libero e breve: ammonizione, muto 24 ore, ban, "
-                                       "richiamo ufficiale... entra in entrambi i messaggi." + HINT,
-                          kb.nav("a:pun"))
-    if cosa == "gruppo":
-        await cb.answer()
-        await state.set_state(SetTxt.pun_gruppo)
-        return await _edit(cb.message,
-                           "Messaggio mandato <b>nel gruppo</b>, taggando l'utente."
-                           + PUN_HINT + HINT, kb.nav("a:pun"))
-    if cosa == "admin":
-        await cb.answer()
-        await state.set_state(SetTxt.pun_admin)
-        return await _edit(cb.message,
-                           "Messaggio mandato <b>in privato agli admin</b>."
-                           + PUN_HINT + HINT, kb.nav("a:pun"))
-    if cosa == "prova":
-        minuti = await db.get_int("thanks_min")
-        valori = {"user": "@prova", "name": "Mario Rossi", "id": 123456789,
-                  "minuti": minuti,
-                  "punizione": _esc(await db.get_setting("punizione")),
-                  "lista": 42,
-                  "quando": _ora(dt.datetime.now(dt.timezone.utc))}
-        testo = _fmt(await db.get_setting("pun_admin"), **valori)
-        if cb.from_user.id == kb.ANON_ID:
-            destinatario = cb.message.chat.id
-        else:
-            destinatario = cb.from_user.id
+def _coppia(data):
+    """Legge a:u:<pagina>:<corrente> (o a:n:...) oppure lu:<pagina>."""
+    pezzi = (data or "").split(":")
+    if len(pezzi) >= 4 and pezzi[1] in ("u", "n"):
         try:
-            await cb.message.bot.send_message(destinatario, testo,
-                                              link_preview_options=NO_PREVIEW)
-            nota = ("Prova inviata qui nel gruppo (scrivi in anonimo)"
-                    if cb.from_user.id == kb.ANON_ID else "Prova inviata in privato")
-            await cb.answer(nota)
-        except Exception as e:
-            await cb.answer(f"Invio non riuscito: {type(e).__name__}", show_alert=True)
-        return
-    if cosa == "reset":
-        for chiave in ("punizione", "pun_gruppo", "pun_admin"):
-            await db.set_setting(chiave, db.DEFAULTS[chiave])
-        await cb.answer("Predefiniti ripristinati")
-        return await _edit(cb.message, await _pun_text(), await _pun_kb())
-    await cb.answer("Azione sconosciuta", show_alert=True)
+            return int(pezzi[2]), int(pezzi[3])
+        except ValueError:
+            pass
+    if len(pezzi) >= 2:
+        try:
+            return int(pezzi[1]), None
+        except ValueError:
+            pass
+    return 0, None
 
-@admin_router.message(SetTxt.punizione)
-async def set_punizione(msg: Message, state: FSMContext):
-    t = (msg.text or "").strip()
-    if not t:
-        return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:pun"))
-    if len(t) > 80:
-        return await msg.answer("Tienilo sotto gli 80 caratteri: va dentro due frasi.",
-                                reply_markup=kb.nav("a:pun"))
-    await db.set_setting("punizione", t)
-    await state.clear()
-    await msg.answer(f"Punizione impostata: <b>{_esc(t)}</b>",
-                     reply_markup=await _pun_kb())
+def _nav_pagine(prefisso, page, pagine):
+    return [
+        InlineKeyboardButton(text="◀️",
+                             callback_data=f"{prefisso}:{max(0, page - 1)}:{page}"),
+        InlineKeyboardButton(text=f"pag. {page + 1}/{pagine}",
+                             callback_data=f"{prefisso}:{page}:{page}"),
+        InlineKeyboardButton(text="▶️",
+                             callback_data=f"{prefisso}:{min(pagine - 1, page + 1)}:{page}"),
+    ]
 
-@admin_router.message(SetTxt.pun_gruppo)
-async def set_pun_gruppo(msg: Message, state: FSMContext):
-    t = (msg.text or "").strip()
-    if not t:
-        return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:pun"))
-    await db.set_setting("pun_gruppo", msg.html_text)
-    await state.clear()
-    await msg.answer("Messaggio per il gruppo aggiornato.", reply_markup=await _pun_kb())
+def _numeri_pagina(prefisso, page, pagine):
+    if pagine < 2 or pagine > 6:
+        return None
+    return [InlineKeyboardButton(text=("•" if n == page else str(n + 1)),
+                                 callback_data=f"{prefisso}:{n}:{page}")
+            for n in range(pagine)]
 
-@admin_router.message(SetTxt.pun_admin)
-async def set_pun_admin(msg: Message, state: FSMContext):
-    t = (msg.text or "").strip()
-    if not t:
-        return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:pun"))
-    await db.set_setting("pun_admin", msg.html_text)
-    await state.clear()
-    await msg.answer("Messaggio per gli admin aggiornato.", reply_markup=await _pun_kb())
+def _coda_pagina():
+    return [
+        [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")],
+        [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
+    ]
+
+def _chiusura(prefisso, page, pagine):
+    righe = []
+    numeri = _numeri_pagina(prefisso, page, pagine)
+    if numeri:
 ```

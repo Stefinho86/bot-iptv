@@ -1,154 +1,64 @@
-# db.py — parte 2/5
+# db.py — parte 2/12
 
 ```
+    "sil_g_ringraziamenti": "1",
+    "sil_g_conferme": "1",
+    "sil_g_barzellette": "0",
+    "sil_p_libere": "1",
+    "sil_p_liste": "1",
+    "sil_p_conferme": "1",
+    "sil_n_avvisi": "1",
+    "sil_n_punizioni": "1",
+    "punizione": "ammonizione",
+    "pun_gruppo": ("⚠️ {user} — non hai rispettato il regolamento del gruppo: "
+                   "non hai ringraziato entro {minuti} minuti.\n\n"
+                   "Punizione prevista: <b>{punizione}</b>\n"
+                   "La applica un admin."),
+    "pun_admin": ("⚖️ <b>Punizione da applicare</b>\n\n"
+                  "Utente: {name}\n"
+                  "Username: {user}\n"
+                  "ID: <code>{id}</code>\n"
+                  "Lista: #{lista}\n"
+                  "Motivo: nessun ringraziamento entro {minuti} minuti.\n\n"
+                  "Da applicare: <b>{punizione}</b>\n"
+                  "{quando}"),
+    "joke_on": "1",
+    "joke_api": "https://raw.githubusercontent.com/marchrius/Battute.json/master/battute.json",
+    "joke_testo": "Coglionazzo! 😂❤️",
+    "ph_privato": ("🍿 {name}, le liste le do <b>solo in privato</b>.\n"
+                   "Aprimi qui sotto, premi START e te la mando subito. 😉"),
+    "ph_reclamo": ("🔧 Ok {name}, la segno come <b>non funzionante</b>.\n\n"
+                   "Mandami qui lo screenshot e un grazie taggando {bot}: così gli admin "
+                   "la ritirano e te ne danno un'altra. 🙏"),
+    "welcome": ("👋 Ciao {name}!\n\n"
+                "Benvenuto nel canale liste. 🎬\n"
+                "Premi il pulsante qui sotto per ricevere la tua lista IPTV: "
+                "una ogni {days} giorni.\n\n"
+                "🍿 Buona visione!"),
+    "ph_consegna": ("🎁 <b>Ecco la tua lista, {name}!</b>\n"
+                    "Se funziona come deve, fammelo sapere nel gruppo: "
+                    "è l'unica prova che il lavoro è buono. 💪\n\n"
+                    "🍿 Buona visione!"),
+    "ph_richiesta": ("⏱ <b>{minuti} minuti di tempo</b>, {name}!\n\n"
+                     "📸 Manda nel gruppo lo <b>screenshot</b> della lista che funziona "
+                     "e un grazie, taggando {bot}.\n\n"
+                     "🏆 Così gli admin sanno che la lista è valida e tu resti in regola.\n"
+                     "❗ Se non lo fai in tempo, parte un avviso automatico."),
+    "ph_ok": ("🙏 <b>Grazie {name}!</b>\n"
+              "Ringraziamento registrato, sei un grande. ⭐"),
+    "ph_ko": ("⏰ {name}, non ho visto il tuo ringraziamento nel gruppo.\n\n"
+              "📸 Manda lo screenshot e un grazie taggando {bot}, così sistemi tutto. 🙏"),
+    "deny_text": ("⏳ Hai già ricevuto una lista, {name}.\n"
+                  "Potrai chiederne un'altra <b>{when}</b> (tra {left}). 🍿"),
+    "not_member": ("⛔ Per usare il bot devi essere nel gruppo ufficiale.\n\n"
+                   "👉 Entra qui: {link}\n"
+                   "Poi riprova con /start. 🚀"),
+    "no_lists": ("📭 Al momento non ci sono liste disponibili, {name}.\n"
+                 "Riprova più tardi, sto rifornendo. ⏳"),
+    "broken_all": ("🛠 Nessuna lista ha superato il test, {name}.\n"
+                   "Avvisa un admin, ci stiamo lavorando. 🔧"),
+}
 
-def now() -> dt.datetime:
-    return dt.datetime.now(dt.timezone.utc)
-
-
-async def init():
-    global _pool
-    _pool = await asyncpg.create_pool(
-        config.DATABASE_URL, min_size=1, max_size=5, ssl=False, command_timeout=30)
-    async with _pool.acquire() as c:
-        await c.execute(SCHEMA)
-        await c.execute(
-            "ALTER TABLE assignments ADD COLUMN IF NOT EXISTS thanks_deadline TIMESTAMPTZ")
-        await c.execute(
-            "ALTER TABLE assignments ADD COLUMN IF NOT EXISTS thanked_at TIMESTAMPTZ")
-        await c.execute("ALTER TABLE lists ADD COLUMN IF NOT EXISTS scadenza TIMESTAMPTZ")
-        for k, v in DEFAULTS.items():
-            await c.execute(
-                "INSERT INTO settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING",
-                k, v)
-        await c.execute(
-            "UPDATE lists SET scadenza = added_at + (s.v::int || ' days')::interval "
-            "FROM (SELECT value v FROM settings WHERE key='lista_validita_giorni') s "
-            "WHERE lists.scadenza IS NULL AND s.v::int > 0")
-        versione = await c.fetchval("SELECT value FROM settings WHERE key='ph_ver'")
-        if (versione or "") != PHRASE_VER:
-            for k in FRASI_CHIAVI:
-                await c.execute(
-                    "UPDATE settings SET value=$2 WHERE key=$1 AND value=$3",
-                    k, DEFAULTS[k], VECCHIE_FRASI[k])
-            await c.execute(
-                "INSERT INTO settings(key,value) VALUES('ph_ver',$1) "
-                "ON CONFLICT(key) DO UPDATE SET value=excluded.value", PHRASE_VER)
-        await c.execute(
-            "UPDATE settings SET value=$2 WHERE key='joke_api' AND (value='' OR value=$1)",
-            VECCHIA_API, NUOVA_API)
-        await c.execute("DELETE FROM settings WHERE key='warn_cmd'")
-
-
-async def close():
-    if _pool:
-        await _pool.close()
-
-
-async def log(actor, action, detail=""):
-    async with _pool.acquire() as c:
-        await c.execute("INSERT INTO logs(ts,actor,action,detail) VALUES($1,$2,$3,$4)",
-                        now(), actor, action, detail)
-
-
-async def all_logs(limit=3000):
-    async with _pool.acquire() as c:
-        return await c.fetch(
-            "SELECT g.id, g.ts, g.actor, g.action, g.detail, u.username, u.full_name "
-            "FROM logs g LEFT JOIN users u ON u.user_id = g.actor "
-            "ORDER BY g.id DESC LIMIT $1", limit)
-
-
-async def get_setting(key):
-    async with _pool.acquire() as c:
-        val = await c.fetchval("SELECT value FROM settings WHERE key=$1", key)
-    return val if val is not None else DEFAULTS.get(key, "")
-
-
-async def get_int(key):
-    try:
-        return int(await get_setting(key))
-    except (TypeError, ValueError):
-        return int(DEFAULTS.get(key, "0"))
-
-
-async def get_group_id():
-    raw = (await get_setting("group_id") or "").strip()
-    if raw and raw != "0":
-        try:
-            return int(raw)
-        except ValueError:
-            pass
-    return config.GROUP_ID
-
-
-async def set_setting(key, value):
-    async with _pool.acquire() as c:
-        await c.execute("INSERT INTO settings(key,value) VALUES($1,$2) "
-                        "ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, value)
-
-
-async def is_admin(uid, username=None):
-    if uid in config.SUPER_ADMINS:
-        return True
-    async with _pool.acquire() as c:
-        if await c.fetchval("SELECT 1 FROM admins WHERE user_id=$1", uid) is not None:
-            return True
-        if username:
-            return await c.fetchval(
-                "SELECT 1 FROM admin_names WHERE lower(username)=lower($1)", username) is not None
-    return False
-
-
-async def add_admin_name(username, by):
-    async with _pool.acquire() as c:
-        await c.execute("INSERT INTO admin_names(username,added_by,added_at) VALUES($1,$2,$3) "
-                        "ON CONFLICT(username) DO NOTHING", username.lstrip("@"), by, now())
-
-
-async def del_admin_name(username):
-    async with _pool.acquire() as c:
-        await c.execute("DELETE FROM admin_names WHERE lower(username)=lower($1)",
-                        username.lstrip("@"))
-
-
-async def list_admin_names():
-    async with _pool.acquire() as c:
-        return await c.fetch("SELECT username FROM admin_names ORDER BY added_at")
-
-
-async def add_admin(uid, username, by):
-    async with _pool.acquire() as c:
-        await c.execute("INSERT INTO admins(user_id,username,added_by,added_at) VALUES($1,$2,$3,$4) "
-                        "ON CONFLICT(user_id) DO NOTHING", uid, username, by, now())
-
-
-async def del_admin(uid):
-    async with _pool.acquire() as c:
-        await c.execute("DELETE FROM admins WHERE user_id=$1", uid)
-
-
-async def list_admins():
-    async with _pool.acquire() as c:
-        return await c.fetch("SELECT user_id, username FROM admins ORDER BY added_at")
-
-
-async def set_anon_verified(chat_id, user_id):
-    async with _pool.acquire() as c:
-        await c.execute("INSERT INTO anon_verified(chat_id,user_id,verified_at) VALUES($1,$2,$3) "
-                        "ON CONFLICT(chat_id) DO UPDATE SET user_id=excluded.user_id, "
-                        "verified_at=excluded.verified_at", chat_id, user_id, now())
-
-
-async def get_anon_verified(chat_id):
-    async with _pool.acquire() as c:
-        return await c.fetchval("SELECT user_id FROM anon_verified WHERE chat_id=$1", chat_id)
-
-
-async def clear_anon_verified(chat_id):
-    async with _pool.acquire() as c:
-        await c.execute("DELETE FROM anon_verified WHERE chat_id=$1", chat_id)
-
-
-async def clear_anon_by_user(uid):
+VECCHIE_FRASI = {
+    "welcome": ("Ciao {name}!\n\n"
 ```

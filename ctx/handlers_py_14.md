@@ -1,154 +1,64 @@
-# handlers.py — parte 14/23
+# handlers.py — parte 14/56
 
 ```
+        righe.append(numeri)
+    righe.append(_nav_pagine(prefisso, page, pagine))
+    righe += _coda_pagina()
+    return righe
 
-# ==================== BARZELLETTE (impostazioni) ====================
-async def _joke_text():
-    acceso = await db.get_int("joke_on")
-    api = _esc(await db.get_setting("joke_api"))
-    testo = _esc(await db.get_setting("joke_testo"))
-    return ("<b>🤡 Barzellette sul tag</b>\n\n"
-            "Quando il bot viene taggato nel gruppo per <b>chiedere una lista</b> risponde "
-            "con una battuta e poi con la frase finale.\n"
-            "Quando invece lo si tagga per ringraziare non parte nessuna barzelletta: "
-            "lo decide il classificatore.\n\n"
-            f"Stato: <b>{'ATTIVE' if acceso else 'SPENTE'}</b>\n"
-            f"Riserva interna: <b>{len(BARZELLETTE)}</b> battute in italiano\n\n"
-            f"<b>Frase finale</b>\n{testo}\n\n"
-            f"<b>Servizio esterno</b>\n{api or 'nessuno (solo riserva interna)'}\n\n"
-            "Servizio predefinito: archivio Battute.json su GitHub, in italiano. "
-            "Se non risponde, il bot usa la riserva interna.")
+async def _mostra_utenti(msg, page, edit=True, cb=None, nota="", ok_testo=""):
+    try:
+        if msg is None:
+            return await _esito(cb, RuntimeError("nessun messaggio"), nota, ok_testo)
+        tutti = list(await db.all_users_list(config.SUPER_ADMINS))
+        tot = len(tutti)
+        if not tot:
+            kbd = kb.nav("a:menu")
+            errore = await _pubblica(msg, "Nessun utente normale registrato.",
+                                     kbd, kbd, edit)
+            return await _esito(cb, errore, nota, ok_testo)
+        page, pagine, righe = _taglio(tutti, page)
+        inizio = page * PER_PAGE
+        con_url, senza_url, corpo = [], [], []
+        for scarto, r in enumerate(righe, 1):
+            n = inizio + scarto
+            bannato = bool(r["banned"])
+            link = _link(r["user_id"], r["username"])
+            azione = f"lb:{'unban' if bannato else 'ban'}:{r['user_id']}:{page}"
+            segno = "♻️" if bannato else "🚫"
+            corpo.append([str(n), _nome(r), _utente(r), str(r["user_id"]), segno])
+            con_url.append([
+                InlineKeyboardButton(text=_etichetta_btn(n, r), url=link),
+                InlineKeyboardButton(text=segno, callback_data=azione),
+            ])
+            senza_url.append([
+                InlineKeyboardButton(text=_etichetta_btn(n, r), callback_data="a:noop"),
+                InlineKeyboardButton(text=segno, callback_data=azione),
+            ])
+        tab = _tabella(["#", "NOME", "USERNAME", "ID", "BAN"], corpo,
+                       larghezze=[3, 18, 16, 12, 3])
+        testa = (f"<b>👤 Utenti normali</b> · {tot} · pagina {page + 1}/{pagine}\n"
+                 f"Tocca il numero o il nome per aprire la chat.")
+        testo = f"{testa}\n\n{tab}"
+        errore = await _pubblica(
+            msg, testo,
+            InlineKeyboardMarkup(inline_keyboard=con_url + _chiusura("a:u", page, pagine)),
+            InlineKeyboardMarkup(inline_keyboard=senza_url + _chiusura("a:u", page, pagine)),
+            edit)
+        await _esito(cb, errore, nota or f"Sei già a pagina {page + 1} di {pagine}",
+                     ok_testo)
+    except Exception as e:
+        await _avvisa(cb, e)
 
-async def _joke_kb():
-    acceso = await db.get_int("joke_on")
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=("⛔ Spegni barzellette" if acceso else "✅ Accendi barzellette"),
-                              callback_data="j:toggle")],
-        [InlineKeyboardButton(text="✏️ Frase finale", callback_data="j:testo")],
-        [InlineKeyboardButton(text="🌐 Servizio esterno", callback_data="j:api")],
-        [InlineKeyboardButton(text="🎲 Prova ora", callback_data="j:prova")],
-        [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:set")],
-        [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
-    ])
-
-@admin_router.callback_query(F.data == "a:joke")
-async def cb_joke(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.clear()
-    await _edit(cb.message, await _joke_text(), await _joke_kb())
-
-@admin_router.callback_query(F.data.startswith("j:"))
-async def cb_joke_act(cb: CallbackQuery, state: FSMContext):
-    cosa = cb.data.split(":")[1]
-    if cosa == "toggle":
-        await cb.answer("Aggiornato")
-        cur = await db.get_int("joke_on")
-        await db.set_setting("joke_on", "0" if cur else "1")
-        return await _edit(cb.message, await _joke_text(), await _joke_kb())
-    if cosa == "prova":
-        await cb.answer("Eccola")
-        battuta = await _barzelletta()
-        coda = _fmt(await db.get_setting("joke_testo"),
-                    name=_esc(cb.from_user.first_name or "bello"))
-        return await _edit(cb.message, f"{battuta}\n\n{coda}\n\n—————\n{await _joke_text()}",
-                           await _joke_kb())
-    if cosa == "testo":
-        await cb.answer()
-        await state.set_state(SetTxt.joke_testo)
-        return await _edit(cb.message, "Mandami la frase finale della barzelletta.\n\n"
-                                       "Segnaposto: <code>{name}</code> (nome di chi ha taggato)."
-                                       + HINT, kb.nav("a:joke"))
-    if cosa == "api":
-        await cb.answer()
-        await state.set_state(SetTxt.joke_api)
-        return await _edit(cb.message,
-                           "Mandami l'indirizzo di un servizio di battute <b>in italiano</b>, "
-                           "oppure <code>-</code> per usare solo la riserva interna.\n\n"
-                           "Formati accettati: campo <code>joke</code>, campo <code>jokes</code> "
-                           "con elenco, o elenco diretto. Attuale predefinito: archivio "
-                           "Battute.json." + HINT, kb.nav("a:joke"))
-    await cb.answer("Azione sconosciuta", show_alert=True)
-
-@admin_router.message(SetTxt.joke_testo)
-async def set_joke_testo(msg: Message, state: FSMContext):
-    t = (msg.text or "").strip()
-    if not t:
-        return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:joke"))
-    await db.set_setting("joke_testo", msg.html_text)
-    await state.clear()
-    await msg.answer("Frase finale aggiornata.", reply_markup=await _joke_kb())
-
-@admin_router.message(SetTxt.joke_api)
-async def set_joke_api(msg: Message, state: FSMContext):
-    t = (msg.text or "").strip()
-    if t and t != "-" and not t.startswith("http"):
-        return await msg.answer("Serve un indirizzo che inizi con http, oppure <code>-</code>.",
-                                reply_markup=kb.nav("a:joke"))
-    await db.set_setting("joke_api", "" if t == "-" else t)
-    await state.clear()
-    await msg.answer("Servizio aggiornato." if t != "-" else "Uso solo la riserva interna.",
-                     reply_markup=await _joke_kb())
-
-# ==================== COMANDI ELENCO ====================
-@admin_router.message(Command("elenco"))
-async def elenco_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    pagina = int(p[1]) - 1 if len(p) > 1 and p[1].strip().isdigit() else 0
-    await _mostra_utenti(msg, max(0, pagina), edit=False)
-
-@admin_router.message(Command("bannati"))
-async def bannati_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    await _mostra_bannati(msg, 0, edit=False)
-
-# ==================== LOG ATTIVITA ====================
-AZIONI = {
-    "add": "lista aggiunta",
-    "bulk_add": "import massivo",
-    "del_lists": "liste eliminate",
-    "consegna": "lista consegnata",
-    "thanks": "ringraziamento ricevuto",
-    "thanks_miss": "ringraziamento mancante",
-    "thanks_man": "ringraziamento forzato",
-    "reclamo": "reclamo in gruppo",
-    "pun_notify": "avviso punizione",
-    "revoca": "assegnazione revocata",
-    "ban": "utente bannato",
-    "admin_add": "admin aggiunto",
-    "admin_add_name": "admin aggiunto per username",
-    "admin_del": "admin rimosso",
-    "admin_del_name": "admin rimosso per username",
-    "anon_verify": "verifica admin anonimo",
-    "silenzio": "fascia silenzio",
-}
-
-def _log_txt(righe):
-    out = ["LOG ATTIVITA-LISTE PIAZZA ANDROID ITA", ""]
-    for r in reversed(righe):
-        quando = _ora(r["ts"])
-        chi = f"@{r['username']}" if r["username"] else (r["full_name"] or str(r["actor"]))
-        cosa = AZIONI.get(r["action"], r["action"])
-        det = f" · {r['detail']}" if r["detail"] else ""
-        out.append(f"{quando} · {chi} · {cosa}{det}")
-    out.append("")
-    out.append(f"Totale righe: {len(righe)}")
-    return "\n".join(out)
-
-async def _manda_log(target):
-    righe = await db.all_logs()
-    path = Path("/tmp/log_attivita.txt")
-    path.write_text(_log_txt(righe), encoding="utf-8")
-    await target.answer_document(FSInputFile(path),
-                                 caption=f"Log attività: {len(righe)} righe")
-
-@admin_router.message(Command("log"))
-async def log_cmd(msg: Message):
-    await _manda_log(msg)
-
-@admin_router.callback_query(F.data == "a:log")
-async def cb_log(cb: CallbackQuery):
-    await cb.answer()
-    await _manda_log(cb.message)
-
+async def _mostra_bannati(msg, page, edit=True, cb=None, nota="", ok_testo=""):
+    try:
+        if msg is None:
+            return await _esito(cb, RuntimeError("nessun messaggio"), nota, ok_testo)
+        tutti = list(await db.banned_users_list())
+        tot = len(tutti)
+        if not tot:
+            kbd = kb.nav("a:menu")
+            errore = await _pubblica(msg, "Nessun utente bannato.", kbd, kbd, edit)
+            return await _esito(cb, errore, nota, ok_testo)
+        page, pagine, righe = _taglio(tutti, page)
 ```

@@ -1,86 +1,64 @@
-# db.py — parte 5/5
+# db.py — parte 5/12
 
 ```
-            "ORDER BY first_seen DESC", list(escludi))
-
-
-async def banned_users_list():
     async with _pool.acquire() as c:
-        return await c.fetch(
-            "SELECT user_id, username, full_name, ban_reason FROM users "
-            "WHERE banned = TRUE ORDER BY first_seen DESC")
+        if await c.fetchval("SELECT 1 FROM admins WHERE user_id=$1", uid) is not None:
+            return True
+        if username:
+            return await c.fetchval(
+                "SELECT 1 FROM admin_names WHERE lower(username)=lower($1)", username) is not None
+    return False
 
 
-async def all_users(offset, limit, escludi):
+async def add_admin_name(username, by):
     async with _pool.acquire() as c:
-        return await c.fetch(
-            "SELECT user_id, username, full_name, banned FROM users "
-            "WHERE user_id <> ALL($3::bigint[]) "
-            "AND user_id NOT IN (SELECT user_id FROM admins) "
-            "AND (username IS NULL OR lower(username) NOT IN "
-            "     (SELECT lower(username) FROM admin_names)) "
-            "ORDER BY first_seen DESC OFFSET $1 LIMIT $2",
-            offset, limit, list(escludi))
+        await c.execute("INSERT INTO admin_names(username,added_by,added_at) VALUES($1,$2,$3) "
+                        "ON CONFLICT(username) DO NOTHING", username.lstrip("@"), by, now())
 
 
-async def count_users(escludi):
+async def del_admin_name(username):
     async with _pool.acquire() as c:
-        return await c.fetchval(
-            "SELECT COUNT(*) FROM users WHERE user_id <> ALL($1::bigint[]) "
-            "AND user_id NOT IN (SELECT user_id FROM admins) "
-            "AND (username IS NULL OR lower(username) NOT IN "
-            "     (SELECT lower(username) FROM admin_names))", list(escludi))
+        await c.execute("DELETE FROM admin_names WHERE lower(username)=lower($1)",
+                        username.lstrip("@"))
 
 
-async def banned_users(offset, limit):
+async def list_admin_names():
     async with _pool.acquire() as c:
-        return await c.fetch(
-            "SELECT user_id, username, full_name, ban_reason FROM users "
-            "WHERE banned = TRUE ORDER BY first_seen DESC OFFSET $1 LIMIT $2", offset, limit)
+        return await c.fetch("SELECT username FROM admin_names ORDER BY added_at")
 
 
-async def count_banned():
+async def add_admin(uid, username, by):
     async with _pool.acquire() as c:
-        return await c.fetchval("SELECT COUNT(*) FROM users WHERE banned = TRUE")
+        await c.execute("INSERT INTO admins(user_id,username,added_by,added_at) VALUES($1,$2,$3,$4) "
+                        "ON CONFLICT(user_id) DO NOTHING", uid, username, by, now())
 
 
-async def all_admins():
+async def del_admin(uid):
+    async with _pool.acquire() as c:
+        await c.execute("DELETE FROM admins WHERE user_id=$1", uid)
+
+
+async def list_admins():
     async with _pool.acquire() as c:
         return await c.fetch("SELECT user_id, username FROM admins ORDER BY added_at")
 
 
-async def get_list(lid):
+async def set_anon_verified(chat_id, user_id):
     async with _pool.acquire() as c:
-        return await c.fetchrow("SELECT * FROM lists WHERE id=$1", lid)
+        await c.execute("INSERT INTO anon_verified(chat_id,user_id,verified_at) VALUES($1,$2,$3) "
+                        "ON CONFLICT(chat_id) DO UPDATE SET user_id=excluded.user_id, "
+                        "verified_at=excluded.verified_at", chat_id, user_id, now())
 
 
-async def free_lists_kind(kind, offset, limit):
+async def get_anon_verified(chat_id):
     async with _pool.acquire() as c:
-        if kind:
-            return await c.fetch(
-                "SELECT id,kind,label,payload,added_at,scadenza FROM lists "
-                "WHERE status='free' AND kind=$1 ORDER BY id ASC OFFSET $2 LIMIT $3",
-                kind, offset, limit)
-        return await c.fetch(
-            "SELECT id,kind,label,payload,added_at,scadenza FROM lists "
-            "WHERE status='free' ORDER BY id ASC OFFSET $1 LIMIT $2", offset, limit)
+        return await c.fetchval("SELECT user_id FROM anon_verified WHERE chat_id=$1", chat_id)
 
 
-async def count_free_kind(kind):
+async def clear_anon_verified(chat_id):
     async with _pool.acquire() as c:
-        if kind:
-            return await c.fetchval("SELECT COUNT(*) FROM lists WHERE status='free' AND kind=$1", kind)
-        return await c.fetchval("SELECT COUNT(*) FROM lists WHERE status='free'")
+        await c.execute("DELETE FROM anon_verified WHERE chat_id=$1", chat_id)
 
 
-async def set_payload(lid, payload):
-    async with _pool.acquire() as c:
-        await c.execute("UPDATE lists SET payload=$1 WHERE id=$2",
-                        json.dumps(payload, ensure_ascii=False), lid)
-
-
-async def del_list(lid):
-    async with _pool.acquire() as c:
-        return await c.fetchval("DELETE FROM lists WHERE id=$1 AND status='free' RETURNING id",
-                                int(lid))
+async def clear_anon_by_user(uid):
 ```
