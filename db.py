@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS users(
 CREATE TABLE IF NOT EXISTS lists(
   id SERIAL PRIMARY KEY, kind TEXT NOT NULL, payload JSONB NOT NULL, label TEXT,
   status TEXT NOT NULL DEFAULT 'free', added_by BIGINT, added_at TIMESTAMPTZ NOT NULL,
-  tested BOOLEAN NOT NULL DEFAULT FALSE, test_ok BOOLEAN NOT NULL DEFAULT FALSE, test_note TEXT);
+  tested BOOLEAN NOT NULL DEFAULT FALSE, test_ok BOOLEAN NOT NULL DEFAULT FALSE, test_note TEXT,
+    scadenza TIMESTAMPTZ);
 
 CREATE TABLE IF NOT EXISTS assignments(
   id SERIAL PRIMARY KEY, list_id INTEGER NOT NULL, user_id BIGINT NOT NULL,
@@ -51,6 +52,7 @@ DEFAULTS = {
     "group_only": "1",
     "group_link": "",
     "thanks_min": "10",
+    "lista_validita_giorni": "30",
     "silenzio_on": "0",
     "silenzio_da": "00:00",
     "silenzio_a": "07:00",
@@ -159,9 +161,14 @@ async def init():
         await c.execute(SCHEMA)
         await c.execute("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS thanks_deadline TIMESTAMPTZ")
         await c.execute("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS thanked_at TIMESTAMPTZ")
-        for k, v in DEFAULTS.items():
-            await c.execute("INSERT INTO settings(key,value) VALUES($1,$2) "
-                            "ON CONFLICT(key) DO NOTHING", k, v)
+    await c.execute("ALTER TABLE lists ADD COLUMN IF NOT EXISTS scadenza TIMESTAMPTZ")
+    for k, v in DEFAULTS.items():
+        await c.execute(("INSERT INTO settings(key,value) VALUES($1,$2) "
+                         "ON CONFLICT(key) DO NOTHING"), k, v)
+    await c.execute((
+        "UPDATE lists SET scadenza = added_at + (s.v::int || ' days')::interval "
+        "FROM (SELECT value v FROM settings WHERE key='lista_validita_giorni') s "
+        "WHERE lists.scadenza IS NULL AND s.v::int > 0"))
         versione = await c.fetchval("SELECT value FROM settings WHERE key='ph_ver'")
         if (versione or "") != PHRASE_VER:
             for k in FRASI_CHIAVI:
@@ -353,10 +360,13 @@ async def ensure_user(uid):
 
 
 async def add_list(kind, payload, label, by):
+    giorni = await get_int("lista_validita_giorni")
+    scad = now() + dt.timedelta(days=giorni) if giorni > 0 else None
     async with _pool.acquire() as c:
         return await c.fetchval(
-            "INSERT INTO lists(kind,payload,label,added_by,added_at) VALUES($1,$2,$3,$4,$5) RETURNING id",
-            kind, json.dumps(payload, ensure_ascii=False), label, by, now())
+            "INSERT INTO lists(kind,payload,label,added_by,added_at,scadenza) "
+            "VALUES($1,$2,$3,$4,$5,$6) RETURNING id",
+            kind, json.dumps(payload, ensure_ascii=False), label, by, now(), scad)
 
 
 async def lista_simile(kind, payload):
@@ -397,8 +407,8 @@ async def random_free_ok():
 async def free_lists(limit=15):
     async with _pool.acquire() as c:
         return await c.fetch(
-            "SELECT id,kind,label,added_at FROM lists WHERE status='free' ORDER BY id DESC LIMIT $1",
-            limit)
+            "SELECT id,kind,label,added_at,scadenza FROM lists WHERE status='free' "
+            "ORDER BY id DESC LIMIT $1", limit)
 
 
 async def payload_of(row):
@@ -496,31 +506,44 @@ async def assignments(limit=20):
             "ORDER BY a.id DESC LIMIT $1", limit)
 
 
-async def count_assignments():
+async def count_assignments(filtro="all"):
+    cond = _FILTRI.get(filtro, _FILTRI["all"])
     async with _pool.acquire() as c:
-        return await c.fetchval("SELECT COUNT(*) FROM assignments")
+        return await c.fetchval(
+            f"SELECT COUNT(*) FROM assignments WHERE {cond}", now())
 
 
-async def assignments_page(offset, limit):
+async def assignments_page(offset, limit, filtro="all"):
+    cond = _FILTRI.get(filtro, _FILTRI["all"])
     async with _pool.acquire() as c:
         return await c.fetch(
             "SELECT a.*, l.kind, l.label, u.username, u.full_name FROM assignments a "
             "JOIN lists l ON l.id=a.list_id LEFT JOIN users u ON u.user_id=a.user_id "
-            "ORDER BY a.id DESC OFFSET $1 LIMIT $2", offset, limit)
+            f"WHERE {cond} ORDER BY a.assigned_at DESC, a.id DESC OFFSET $2 LIMIT $3",
+            now(), offset, limit)
 
+
+_FILTRI = {
+    "all": "($1::timestamptz IS NOT NULL)",
+    "attesa": ("NOT revoked AND thanked_at IS NULL AND thanks_deadline IS NOT NULL "
+               "AND thanks_deadline > $1"),
+    "ok": "($1::timestamptz IS NOT NULL) AND thanked_at IS NOT NULL",
+    "ko": ("NOT revoked AND thanked_at IS NULL AND thanks_deadline IS NOT NULL "
+           "AND thanks_deadline <= $1"),
+    "rev": "($1::timestamptz IS NOT NULL) AND revoked",
+}
 
 async def assignments_stats():
     async with _pool.acquire() as c:
-        r = await c.fetchrow(
-            "SELECT "
-            " COUNT(*) FILTER (WHERE thanked_at IS NOT NULL) AS si, "
-            " COUNT(*) FILTER (WHERE revoked) AS rev, "
-            " COUNT(*) FILTER (WHERE NOT revoked AND thanked_at IS NULL "
-            "   AND thanks_deadline IS NOT NULL AND thanks_deadline <= now()) AS no, "
-            " COUNT(*) FILTER (WHERE NOT revoked AND thanked_at IS NULL "
-            "   AND thanks_deadline > now()) AS attesa "
-            "FROM assignments")
-    return dict(r)
+        row = await c.fetchrow(
+            "SELECT COUNT(*) AS si, "
+            "COUNT(*) FILTER (WHERE revoked) AS rev, "
+            "COUNT(*) FILTER (WHERE NOT revoked AND thanked_at IS NULL "
+            " AND thanks_deadline IS NOT NULL AND thanks_deadline <= $1) AS no, "
+            "COUNT(*) FILTER (WHERE NOT revoked AND thanked_at IS NULL "
+            " AND thanks_deadline IS NOT NULL AND thanks_deadline > $1) AS attesa "
+            "FROM assignments", now())
+        return dict(row)
 
 
 async def revoke(aid):
@@ -556,8 +579,10 @@ async def stats():
 
 async def all_free_payloads():
     async with _pool.acquire() as c:
-        rows = await c.fetch("SELECT id,kind,payload,label,added_at FROM lists WHERE status='free'")
-        return [{**dict(r), "added_at": r["added_at"].isoformat()} for r in rows]
+        rows = await c.fetch(
+            "SELECT id,kind,payload,label,added_at,scadenza FROM lists WHERE status='free'")
+        return [{**dict(r), "added_at": r["added_at"].isoformat(),
+             "scadenza": r["scadenza"].isoformat() if r["scadenza"] else None} for r in rows]
 
 
 # ---- elenchi utenti: righe vere, il taglio avviene in Python ----
@@ -626,11 +651,12 @@ async def free_lists_kind(kind, offset, limit):
     async with _pool.acquire() as c:
         if kind:
             return await c.fetch(
-                "SELECT * FROM lists WHERE status='free' AND kind=$1 "
-                "ORDER BY id ASC OFFSET $2 LIMIT $3", kind, offset, limit)
+                "SELECT id,kind,label,payload,added_at,scadenza FROM lists "
+                "WHERE status='free' AND kind=$1 ORDER BY id ASC OFFSET $2 LIMIT $3",
+                kind, offset, limit)
         return await c.fetch(
-            "SELECT * FROM lists WHERE status='free' ORDER BY id ASC OFFSET $1 LIMIT $2",
-            offset, limit)
+            "SELECT id,kind,label,payload,added_at,scadenza FROM lists "
+            "WHERE status='free' ORDER BY id ASC OFFSET $1 LIMIT $2", offset, limit)
 
 
 async def count_free_kind(kind):
