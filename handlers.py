@@ -1539,7 +1539,7 @@ async def cb_revoca(cb: CallbackQuery, state: FSMContext):
     await state.set_state(Ask.wait)
     await state.update_data(action="revoca")
     await _edit(cb.message, "Quale assegnazione vuoi revocare? Mandami il numero "
-                            "(lo trovi in Assegnazioni)." + HINT, kb.nav("a:hist"))
+                            "(lo trovi in Assegnazioni)." + HINT, kb.nav("a:hist:all:0"))
 
 @admin_router.callback_query(F.data == "a:reset")
 async def cb_reset(cb: CallbackQuery, state: FSMContext):
@@ -1577,10 +1577,7 @@ async def cb_toggle(cb: CallbackQuery):
 # ==================== FASCIA SILENZIO ====================
 async def _fascia_kbd():
     """Tastiera della fascia: quella di orario, più il pulsante del silenzio totale."""
-    acceso, da, a = await orario.impostazioni()
-    kbd = orario.kb(acceso, da, a)
-    if inspect.isawaitable(kbd):
-        kbd = await kbd
+    kbd = await orario.kb()
     totale = await db.get_int("sil_totale") == 1
     bottone = [InlineKeyboardButton(
         text=("🔕 Silenzio totale: ON — tocca per togliere"
@@ -1591,13 +1588,13 @@ async def _fascia_kbd():
     righe.insert(posizione, bottone)
     return InlineKeyboardMarkup(inline_keyboard=righe)
 
+
 async def _fascia_testo():
-    base = orario.testo()
-    if inspect.isawaitable(base):
-        base = await base
+    base = await orario.testo()
     totale = await db.get_int("sil_totale") == 1
     stato = "ON — solo gli admin passano, liste e risposte sospese" if totale else "OFF"
     return base + f"\n\n🔕 <b>Silenzio totale: {stato}</b>"
+
 
 async def _mostra_fascia(target, edit):
     testo = await _fascia_testo()
@@ -2861,7 +2858,8 @@ async def revoca_cmd(msg: Message, state: FSMContext):
     await state.set_state(Ask.wait)
     await state.update_data(action="revoca")
     await msg.answer("Quale assegnazione vuoi revocare? Mandami il numero "
-                     "(lo trovi con /assegnazioni)." + HINT, reply_markup=kb.nav("a:hist"))
+                     "(lo trovi con /assegnazioni)." + HINT,
+                     reply_markup=kb.nav("a:hist:all:0"))
 
 # ==================== UTENTI ====================
 @admin_router.message(Command("utenti"))
