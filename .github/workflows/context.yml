@@ -13,14 +13,21 @@ jobs:
       - uses: actions/checkout@v5
       - name: Concatena i sorgenti
         run: |
-          echo "# Contesto bot-iptv" > CONTEXT.md
-          echo "Commit: ${{ github.sha }}" >> CONTEXT.md
-          for f in bot.py config.py db.py handlers.py orario.py classificatore.py utils.py services.py requirements.txt Dockerfile; do
-            [ -f "$f" ] || continue
-            printf '\n\n## %s\n\n```\n' "\$f" >> CONTEXT.md
-            cat "\$f" >> CONTEXT.md
-            printf '```\n' >> CONTEXT.md
-          done
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          files = ["bot.py", "config.py", "db.py", "handlers.py", "orario.py",
+                   "classificatore.py", "utils.py", "services.py",
+                   "requirements.txt", "Dockerfile"]
+          out = ["# Contesto bot-iptv", f"Commit: {os.environ.get('GITHUB_SHA', '?')}"]
+          for n in files:
+              p = Path(n)
+              if not p.is_file():
+                  continue
+              out += ["", f"## {n}", "", "```", p.read_text(encoding="utf-8"), "```"]
+          Path("CONTEXT.md").write_text("\n".join(out), encoding="utf-8")
+          print(f"scritti {len(out)} blocchi")
+          PY
       - name: Commit
         run: |
           git config user.name context-bot
