@@ -20,10 +20,7 @@ async def cb_toggle(cb: CallbackQuery):
 # ==================== FASCIA SILENZIO ====================
 async def _fascia_kbd():
     """Tastiera della fascia: quella di orario, più il pulsante del silenzio totale."""
-    acceso, da, a = await orario.impostazioni()
-    kbd = orario.kb(acceso, da, a)
-    if inspect.isawaitable(kbd):
-        kbd = await kbd
+    kbd = await orario.kb()
     totale = await db.get_int("sil_totale") == 1
     bottone = [InlineKeyboardButton(
         text=("🔕 Silenzio totale: ON — tocca per togliere"
@@ -34,13 +31,13 @@ async def _fascia_kbd():
     righe.insert(posizione, bottone)
     return InlineKeyboardMarkup(inline_keyboard=righe)
 
+
 async def _fascia_testo():
-    base = orario.testo()
-    if inspect.isawaitable(base):
-        base = await base
+    base = await orario.testo()
     totale = await db.get_int("sil_totale") == 1
     stato = "ON — solo gli admin passano, liste e risposte sospese" if totale else "OFF"
     return base + f"\n\n🔕 <b>Silenzio totale: {stato}</b>"
+
 
 async def _mostra_fascia(target, edit):
     testo = await _fascia_testo()
@@ -61,4 +58,7 @@ async def cb_orario(cb: CallbackQuery, state: FSMContext):
     await cb.answer()
     await _mostra_fascia(cb.message, edit=True)
 
+@admin_router.callback_query(F.data == "o:toggle")
+async def cb_orario_toggle(cb: CallbackQuery):
+    cur = await db.get_int("silenzio_on")
 ```

@@ -1,9 +1,6 @@
 # handlers.py — parte 33/56
 
 ```
-@admin_router.message(SetTxt.punizione)
-async def set_punizione(msg: Message, state: FSMContext):
-    t = (msg.text or "").strip()
     if not t:
         return await msg.answer("Serve un testo.", reply_markup=kb.nav("a:pun"))
     if len(t) > 80:
@@ -61,4 +58,7 @@ async def _joke_kb():
         [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
     ])
 
+@admin_router.callback_query(F.data == "a:joke")
+async def cb_joke(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
 ```

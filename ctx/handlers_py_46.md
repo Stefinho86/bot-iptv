@@ -1,9 +1,6 @@
 # handlers.py — parte 46/56
 
 ```
-    valide = sum(1 for r in rows if not r.get("scadenza") or r["scadenza"] > adesso)
-    testa = (f"<b>📋 Liste libere</b> · {len(rows)} totali · "
-             f"{valide} valide · {len(rows) - valide} scadute")
     await msg.answer(f"{testa}\n\n{tab}", reply_markup=await kb.admin_menu())
 
 @admin_router.callback_query(F.data == "a:free")
@@ -61,4 +58,7 @@ async def _show_free(cb, kind, page):
             text=f"🗑 ELIMINA SELEZIONATE ({len(sel)})",
             callback_data=f"a:ddel:{kind or 'all'}:{page}")])
     coda.append([InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:free")])
+    coda.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
+    testa = f"<b>📋 Libere</b> · {tot} · pagina {page + 1}/{pagine}"
+    await _mostra(cb, f"{testa}\n\n{tab}\n\n" + "\n".join(dettagli),
 ```

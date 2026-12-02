@@ -1,9 +1,6 @@
 # handlers.py — parte 43/56
 
 ```
-    if (page + 1) * BULK_PER_PAGE < len(items):
-        nav.append(InlineKeyboardButton(text="▶️", callback_data=f"a:bpg:{cid}:{page + 1}"))
-    kbd.append(nav)
     kbd.append([InlineKeyboardButton(text=f"💾 SALVA SELEZIONATE ({len(sel)})",
                                      callback_data=f"a:bok:{cid}")])
     kbd.append([InlineKeyboardButton(text="⬅️ Riepilogo", callback_data=f"a:ball:{cid}")])
@@ -61,4 +58,7 @@ async def bulk_input(msg: Message, state: FSMContext):
 
     cid = uuid.uuid4().hex[:10]
     BULK[cid] = {"items": items, "sel": set(range(len(items))) - gia,
+                 "dup": dup, "dub": gia, "uid": msg.from_user.id}
+    await state.set_state(Add.confirm)
+    testo_rip, kbd = _bulk_summary(cid)
 ```

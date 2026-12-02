@@ -1,9 +1,6 @@
 # handlers.py — parte 44/56
 
 ```
-                 "dup": dup, "dub": gia, "uid": msg.from_user.id}
-    await state.set_state(Add.confirm)
-    testo_rip, kbd = _bulk_summary(cid)
     await msg.answer(testo_rip, reply_markup=kbd)
 
 @admin_router.callback_query(F.data.startswith("a:bsel:"))
@@ -61,4 +58,7 @@ async def _bulk_test(msg, ids):
         else:
             ko += 1
         if n % 10 == 0:
+            try:
+                await msg.edit_text(f"Test {n}/{len(ids)} — superati {ok}, falliti {ko}")
+            except Exception:
 ```

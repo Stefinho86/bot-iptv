@@ -1,9 +1,6 @@
 # handlers.py — parte 39/56
 
 ```
-        s = "http://" + s
-    if not re.match(r"^https?://[^\s/]+", s):
-        return await msg.answer("Indirizzo non valido. Esempio: http://host:8080",
                                 reply_markup=kb.nav("a:add"))
     await state.update_data(server=s.rstrip("/"))
     await state.set_state(Add.x_user)
@@ -61,4 +58,7 @@ async def add_s_mac(msg: Message, state: FSMContext):
         return await msg.answer("MAC non valido. Formato: 00:1A:79:12:34:56",
                                 reply_markup=kb.nav("a:b:sportal"))
     d = await state.get_data()
+    if not d.get("portal"):
+        await state.set_state(Add.s_portal)
+        return await msg.answer("Dati incompleti: rimandami portale e MAC.",
 ```

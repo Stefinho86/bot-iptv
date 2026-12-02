@@ -1,9 +1,6 @@
 # handlers.py — parte 47/56
 
 ```
-    coda.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
-    testa = f"<b>📋 Libere</b> · {tot} · pagina {page + 1}/{pagine}"
-    await _mostra(cb, f"{testa}\n\n{tab}\n\n" + "\n".join(dettagli),
                   InlineKeyboardMarkup(inline_keyboard=[nav] + bottoni + coda))
 
 @admin_router.callback_query(F.data.in_({"a:freem3u", "a:freextream",
@@ -61,4 +58,7 @@ async def cb_hist(cb: CallbackQuery):
     await _hist(cb.message, edit=True)
 
 
+@admin_router.callback_query(F.data.startswith("a:hist:"))
+async def cb_hist_page(cb: CallbackQuery):
+    pezzi = (cb.data or "").split(":")
 ```

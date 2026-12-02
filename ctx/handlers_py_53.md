@@ -1,8 +1,6 @@
 # handlers.py — parte 53/56
 
 ```
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
     if len(p) > 1:
         await db.set_setting("group_link", p[1].strip())
         return await msg.answer("Link salvato.", reply_markup=await kb.admin_menu())
@@ -61,4 +59,6 @@ async def s_toggle(cb: CallbackQuery):
 @admin_router.callback_query(F.data == "s:cool")
 async def s_cool(cb: CallbackQuery, state: FSMContext):
     await cb.answer()
+    attuale = await db.get_int("cooldown_days")
+    await state.set_state(Ask.wait)
 ```

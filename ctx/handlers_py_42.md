@@ -1,9 +1,6 @@
 # handlers.py — parte 42/56
 
 ```
-        return (f"{n}. <b>XT</b>\n"
-                f"user: <code>{p['username']}</code>\n"
-                f"pass: <code>{p['password']}</code>\n"
                 f"<code>{p['server']}</code>")
     if it["kind"] == "stalker":
         return f"{n}. <b>ST</b> <code>{p['mac']}</code> · <code>{p['portal']}</code>"
@@ -61,4 +58,7 @@ def _bulk_page(cid, page):
     if page > 0:
         nav.append(InlineKeyboardButton(text="◀️", callback_data=f"a:bpg:{cid}:{page - 1}"))
     nav.append(InlineKeyboardButton(text=f"{page + 1}/{pagine}", callback_data="a:noop"))
+    if (page + 1) * BULK_PER_PAGE < len(items):
+        nav.append(InlineKeyboardButton(text="▶️", callback_data=f"a:bpg:{cid}:{page + 1}"))
+    kbd.append(nav)
 ```

@@ -1,9 +1,6 @@
 # handlers.py — parte 48/56
 
 ```
-@admin_router.callback_query(F.data.startswith("a:hist:"))
-async def cb_hist_page(cb: CallbackQuery):
-    pezzi = (cb.data or "").split(":")
     filtro, pagina = "all", 0
     if len(pezzi) > 2:
         if pezzi[2] in FILTRI_NOMI:
@@ -44,7 +41,8 @@ async def revoca_cmd(msg: Message, state: FSMContext):
     await state.set_state(Ask.wait)
     await state.update_data(action="revoca")
     await msg.answer("Quale assegnazione vuoi revocare? Mandami il numero "
-                     "(lo trovi con /assegnazioni)." + HINT, reply_markup=kb.nav("a:hist"))
+                     "(lo trovi con /assegnazioni)." + HINT,
+                     reply_markup=kb.nav("a:hist:all:0"))
 
 # ==================== UTENTI ====================
 @admin_router.message(Command("utenti"))
@@ -61,4 +59,6 @@ async def users_cmd(msg: Message, state: FSMContext):
 async def _show_users(msg, q):
     rows = await db.find_users(q)
     if not rows:
+        return await msg.answer("Nessun utente trovato.",
+                                reply_markup=kb.nav("a:menu"))
 ```

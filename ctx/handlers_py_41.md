@@ -1,9 +1,6 @@
 # handlers.py — parte 41/56
 
 ```
-        await cb.answer("Scegli un tipo")
-        await state.clear()
-        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
     await cb.answer("Rimanda le liste")
     passo, testo = PROMPT[kind]
     await state.update_data(kind=kind)
@@ -61,4 +58,7 @@ async def add_force(cb: CallbackQuery, state: FSMContext):
 def _bulk_line(n, it):
     p = it["payload"]
     if it["kind"] == "xtream":
+        return (f"{n}. <b>XT</b>\n"
+                f"user: <code>{p['username']}</code>\n"
+                f"pass: <code>{p['password']}</code>\n"
 ```

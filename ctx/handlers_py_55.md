@@ -1,8 +1,6 @@
 # handlers.py — parte 55/56
 
 ```
-        if not raw.strip().isdigit():
-            return await msg.answer("Serve un numero. Riprova o scrivi /annulla.",
                                     reply_markup=kb.nav("a:set"))
         await db.set_setting("cooldown_days", raw.strip())
         await state.clear()
@@ -61,4 +59,6 @@
         testo = f"Attesa azzerata per {uid}."
     else:
         await state.clear()
+        return await msg.answer("Azione sconosciuta, riprova.",
+                                reply_markup=await kb.admin_menu())
 ```

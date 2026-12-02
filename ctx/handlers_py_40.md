@@ -1,9 +1,6 @@
 # handlers.py — parte 40/56
 
 ```
-    if not d.get("portal"):
-        await state.set_state(Add.s_portal)
-        return await msg.answer("Dati incompleti: rimandami portale e MAC.",
                                 reply_markup=kb.nav("a:add"))
     item = {"kind": "stalker", "label": d["portal"],
             "payload": {"portal": d["portal"], "mac": m}}
@@ -61,4 +58,7 @@ async def multi_redo(cb: CallbackQuery, state: FSMContext):
         return await cb.answer("Elenco scaduto", show_alert=True)
     kind = d["kind"]
     if kind not in PROMPT:
+        await cb.answer("Scegli un tipo")
+        await state.clear()
+        return await _edit(cb.message, "Che tipo di lista vuoi inserire?", kb.kinds())
 ```

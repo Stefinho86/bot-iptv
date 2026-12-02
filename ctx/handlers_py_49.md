@@ -1,8 +1,6 @@
 # handlers.py — parte 49/56
 
 ```
-        return await msg.answer("Nessun utente trovato.",
-                                reply_markup=kb.nav("a:menu"))
     for r in rows:
         await msg.answer(
             f"<b>{_esc(_nome(r))}</b> · {_esc(_utente(r))} · <code>{r['user_id']}</code>\n"
@@ -61,4 +59,6 @@ async def unban_cmd(msg: Message, state: FSMContext):
     p = msg.text.split(maxsplit=1)
     if len(p) > 1:
         uid = await resolve_uid(msg.bot, p[1])
+        if not uid:
+            return await _need_target(msg)
 ```

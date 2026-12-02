@@ -1,8 +1,6 @@
 # handlers.py — parte 52/56
 
 ```
-    await _show_admins(cb)
-
 @admin_router.callback_query(F.data.startswith("a:rmadmin:"))
 async def cb_rmadmin(cb: CallbackQuery):
     uid = int(cb.data.split(":")[2])
@@ -61,4 +59,6 @@ async def setgroup_cmd(msg: Message, state: FSMContext):
 
 @admin_router.message(Command("setlink"))
 async def setlink_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
 ```

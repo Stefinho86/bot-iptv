@@ -1,9 +1,6 @@
 # handlers.py — parte 31/56
 
 ```
-    SetTxt.privato, SetTxt.reclamo))
-async def set_frase(msg: Message, state: FSMContext):
-    stato = await state.get_state()
     setting = None
     for _chiave, (_e, s, k, *_r) in FRASI.items():
         if s.state == stato:
@@ -61,4 +58,7 @@ async def _pun_kb():
         [InlineKeyboardButton(text="♻️ Ripristina predefiniti", callback_data="pun:reset")],
         [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:set")],
         [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
+    ])
+
+@admin_router.callback_query(F.data == "a:pun")
 ```

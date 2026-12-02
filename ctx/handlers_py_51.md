@@ -1,8 +1,6 @@
 # handlers.py — parte 51/56
 
 ```
-
-@admin_router.message(Command("admin_add"))
 async def admin_add(msg: Message, state: FSMContext):
     await state.clear()
     p = msg.text.split(maxsplit=1)
@@ -61,4 +59,6 @@ async def _show_admins(cb):
 @admin_router.callback_query(F.data == "a:alladmins")
 async def cb_alladmins(cb: CallbackQuery):
     await cb.answer()
+    await _show_admins(cb)
+
 ```

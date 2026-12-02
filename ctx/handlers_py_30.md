@@ -1,9 +1,6 @@
 # handlers.py — parte 30/56
 
 ```
-             "Questi sono i testi che il bot manda agli utenti. Tocca una frase per "
-             "riscriverla.", "",
-             "<b>Che cosa sono i segnaposto</b>",
              "I segnaposto sono i pezzi tra graffe, per esempio <code>{name}</code>. "
              "Il bot li sostituisce da solo al momento dell'invio: tu scrivi "
              "<code>{name}</code> e l'utente legge il suo nome. Servono perché la stessa "
@@ -61,4 +58,7 @@ async def cb_frase(cb: CallbackQuery, state: FSMContext):
 @admin_router.message(StateFilter(
     SetTxt.welcome, SetTxt.consegna, SetTxt.richiesta, SetTxt.ok, SetTxt.ko,
     SetTxt.deny, SetTxt.not_member, SetTxt.nolist, SetTxt.broken,
+    SetTxt.privato, SetTxt.reclamo))
+async def set_frase(msg: Message, state: FSMContext):
+    stato = await state.get_state()
 ```

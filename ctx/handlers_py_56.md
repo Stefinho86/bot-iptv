@@ -1,8 +1,6 @@
 # handlers.py — parte 56/56
 
 ```
-        return await msg.answer("Azione sconosciuta, riprova.",
-                                reply_markup=await kb.admin_menu())
 
     await state.clear()
     await msg.answer(testo, reply_markup=await kb.admin_menu())

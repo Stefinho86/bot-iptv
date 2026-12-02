@@ -1,9 +1,6 @@
 # handlers.py — parte 45/56
 
 ```
-            try:
-                await msg.edit_text(f"Test {n}/{len(ids)} — superati {ok}, falliti {ko}")
-            except Exception:
                 pass
     fine = (f"Test finito: {ok} superati, {ko} non superati su {len(ids)}.\n"
             f"Restano tutte in uso.")
@@ -61,4 +58,7 @@ async def free_cmd(msg: Message, state: FSMContext):
                       _giorni_residui(scad)])
     tab = _tabella(["#", "TIPO", "ETICHETTA", "CARICATA", "SCAD."], righe,
                    larghezze=[4, 7, 26, 11, 13])
+    valide = sum(1 for r in rows if not r.get("scadenza") or r["scadenza"] > adesso)
+    testa = (f"<b>📋 Liste libere</b> · {len(rows)} totali · "
+             f"{valide} valide · {len(rows) - valide} scadute")
 ```

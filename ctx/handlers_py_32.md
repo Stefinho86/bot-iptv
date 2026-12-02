@@ -1,9 +1,6 @@
 # handlers.py — parte 32/56
 
 ```
-    ])
-
-@admin_router.callback_query(F.data == "a:pun")
 async def cb_pun(cb: CallbackQuery, state: FSMContext):
     await cb.answer()
     await state.clear()
@@ -61,4 +58,7 @@ async def cb_pun_act(cb: CallbackQuery, state: FSMContext):
         return await _edit(cb.message, await _pun_text(), await _pun_kb())
     await cb.answer("Azione sconosciuta", show_alert=True)
 
+@admin_router.message(SetTxt.punizione)
+async def set_punizione(msg: Message, state: FSMContext):
+    t = (msg.text or "").strip()
 ```

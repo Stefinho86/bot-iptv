@@ -1,9 +1,6 @@
 # handlers.py — parte 38/56
 
 ```
-    TMP[cid] = item
-    await state.update_data(kind=item["kind"])
-    await state.set_state(Add.confirm)
     indietro = f"a:b:{item['kind']}"
     dup = await db.lista_simile(item["kind"], item["payload"])
     if dup:
@@ -61,4 +58,7 @@ async def add_x_server(msg: Message, state: FSMContext):
         return await _ask_confirm(msg, state, fatte[0])
     s = testo.strip()
     if not s.startswith("http"):
+        s = "http://" + s
+    if not re.match(r"^https?://[^\s/]+", s):
+        return await msg.answer("Indirizzo non valido. Esempio: http://host:8080",
 ```

@@ -1,9 +1,6 @@
 # handlers.py — parte 29/56
 
 ```
-async def _salva_orario(msg, state, chiave):
-    valore = orario.normalizza(msg.text or "")
-    if not valore:
         return await msg.answer("Orario non valido. Formato: 00:00",
                                 reply_markup=kb.nav("a:orario"))
     await db.set_setting(chiave, valore)
@@ -61,4 +58,7 @@ async def _frasi_kb():
 
 async def _frasi_text():
     righe = ["<b>✏️ Frasi per l'utente</b>", "",
+             "Questi sono i testi che il bot manda agli utenti. Tocca una frase per "
+             "riscriverla.", "",
+             "<b>Che cosa sono i segnaposto</b>",
 ```

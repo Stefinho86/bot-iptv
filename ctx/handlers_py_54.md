@@ -1,8 +1,6 @@
 # handlers.py — parte 54/56
 
 ```
-    attuale = await db.get_int("cooldown_days")
-    await state.set_state(Ask.wait)
     await state.update_data(action="cooldown")
     await _edit(cb.message, f"L'attesa è impostata a <b>{attuale} giorni</b>.\n\n"
                             f"Da quanti giorni la vuoi?" + HINT, kb.nav("a:set"))
@@ -61,4 +59,6 @@ async def ask_input(msg: Message, state: FSMContext):
     raw = msg.text or msg.caption or ""
 
     if action == "cooldown":
+        if not raw.strip().isdigit():
+            return await msg.answer("Serve un numero. Riprova o scrivi /annulla.",
 ```

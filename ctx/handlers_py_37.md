@@ -1,9 +1,6 @@
 # handlers.py — parte 37/56
 
 ```
-        d.pop("username", None)
-        await state.set_data(d)
-        await state.set_state(Add.x_server)
         testo = ("Mandami indirizzo e porta del pannello.\n\n"
                  "Esempio: <code>http://host:8080</code>")
         return await _edit(cb.message, testo + HINT, kb.nav("a:add"))
@@ -61,4 +58,7 @@ async def cb_kind(cb: CallbackQuery, state: FSMContext):
 async def _ask_confirm(target, state: FSMContext, item):
     cid = uuid.uuid4().hex[:10]
     item["uid"] = target.from_user.id
+    TMP[cid] = item
+    await state.update_data(kind=item["kind"])
+    await state.set_state(Add.confirm)
 ```

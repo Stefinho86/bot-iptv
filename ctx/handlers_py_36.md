@@ -1,9 +1,6 @@
 # handlers.py — parte 36/56
 
 ```
-
-# ==================== INSERIMENTO LISTE ====================
-@admin_router.message(Command("aggiungi"))
 async def add_cmd(msg: Message, state: FSMContext):
     await state.clear()
     await msg.answer("Che tipo di lista vuoi inserire?", reply_markup=kb.kinds())
@@ -61,4 +58,7 @@ async def cb_back(cb: CallbackQuery, state: FSMContext):
     if dest == "xserver":
         d = await state.get_data()
         d.pop("server", None)
+        d.pop("username", None)
+        await state.set_data(d)
+        await state.set_state(Add.x_server)
 ```
