@@ -1,4 +1,4 @@
-# handlers.py — parte 23/56
+# handlers.py — parte 23/58
 
 ```
     if not await orario.consenti("sil_n_punizioni"):

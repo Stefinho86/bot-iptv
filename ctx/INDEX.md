@@ -1,4 +1,4 @@
-Commit: 2cb7ed4ab135d32dbb41f6c33f631855e2f2ad3e
+Commit: 2bca247464efb7b4c60da543d55c1ef12bc820a6
 
 - bot_py_1.md (bot.py righe 1-60)
 - bot_py_2.md (bot.py righe 61-120)
@@ -75,6 +75,8 @@ Commit: 2cb7ed4ab135d32dbb41f6c33f631855e2f2ad3e
 - handlers_py_54.md (handlers.py righe 3181-3240)
 - handlers_py_55.md (handlers.py righe 3241-3300)
 - handlers_py_56.md (handlers.py righe 3301-3360)
+- handlers_py_57.md (handlers.py righe 3361-3420)
+- handlers_py_58.md (handlers.py righe 3421-3480)
 - orario_py_1.md (orario.py righe 1-60)
 - orario_py_2.md (orario.py righe 61-120)
 - orario_py_3.md (orario.py righe 121-180)

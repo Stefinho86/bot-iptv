@@ -1,64 +1,64 @@
-# handlers.py — parte 49/56
+# handlers.py — parte 49/58
 
 ```
-    await msg.answer("Chi vuoi cercare? Mandami ID o @username." + HINT,
-                     reply_markup=kb.nav("a:menu"))
-
-async def _show_users(msg, q):
-    rows = await db.find_users(q)
-    if not rows:
-        return await msg.answer("Nessun utente trovato.",
-                                reply_markup=kb.nav("a:menu"))
-    for r in rows:
-        await msg.answer(
-            f"<b>{_esc(_nome(r))}</b> · {_esc(_utente(r))} · <code>{r['user_id']}</code>\n"
-            f"bannato: {'si' if r['banned'] else 'no'} · prossima: "
-            f"{_ora(r['next_available']) if r['next_available'] else '-'}",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [kb.open_row(r["user_id"], r["username"])],
-                kb.user_row(r["user_id"], bool(r["banned"])),
-                [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")],
-                [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
-            ]))
-
-@admin_router.callback_query(F.data.startswith("u:ban:"))
-async def cb_ban(cb: CallbackQuery):
-    uid = int(cb.data.split(":")[2])
-    await cb.answer("Bannato")
-    await db.ensure_user(uid)
-    await db.ban(uid, "deciso da admin")
-    await db.log(cb.from_user.id, "ban", str(uid))
-    await cb.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(
-        inline_keyboard=[[kb.open_row(uid)], kb.user_row(uid, True),
-                          [InlineKeyboardButton(text="🏠 Menu",
-                                                callback_data="a:menu")]]))
-
-@admin_router.callback_query(F.data.startswith("u:unban:"))
-async def cb_unban(cb: CallbackQuery):
-    uid = int(cb.data.split(":")[2])
-    await cb.answer("Sbloccato")
-    await db.unban(uid)
-    await cb.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(
-        inline_keyboard=[[kb.open_row(uid)], kb.user_row(uid, False),
-                          [InlineKeyboardButton(text="🏠 Menu",
-                                                callback_data="a:menu")]]))
-
-@admin_router.message(Command("ban"))
-async def ban_cmd(msg: Message, state: FSMContext):
+        kbd_righe.append([InlineKeyboardButton(text="🏠 Menu",
+                                               callback_data="a:menu")])
+        testa = (f"<b>📤 Assegnazioni</b> · filtro <b>{FILTRI_NOMI[filtro]}</b> · "
+                 f"{quanti} voci · pagina {page + 1}/{pagine}\n"
+                 f"Totale {tot} · ✅ {st['si']} · ⏳ {st['attesa']} · "
+                 f"❌ {st['no']} · 🚫 {st['rev']}")
+        corpo_testo = f"{testa}\n\n{tab}" if rows else f"{testa}\n\n<i>Nessuna voce.</i>"
+        kbd = InlineKeyboardMarkup(inline_keyboard=kbd_righe)
+        if edit:
+            return await _edit(target, corpo_testo, kbd)
+        await target.answer(corpo_testo, reply_markup=kbd)
+    except Exception as e:
+        await _avvisa(None, e)
+      
+@admin_router.message(Command("assegnazioni"))
+async def hist_cmd(msg: Message, state: FSMContext):
     await state.clear()
-    p = msg.text.split(maxsplit=2)
-    if len(p) > 1:
-        uid = await resolve_uid(msg.bot, p[1])
-        if not uid:
-            return await _need_target(msg)
-        await db.ensure_user(uid)
-        await db.ban(uid, p[2] if len(p) > 2 else "deciso da admin")
-        await db.log(msg.from_user.id, "ban", str(uid))
-        return await msg.answer(f"Utente {uid} bannato.",
-                                reply_markup=await kb.admin_menu())
-    await state.set_state(Ask.wait)
-    await state.update_data(action="ban")
-    await msg.answer("Chi vuoi bannare? Mandami ID, @username o inoltra un suo messaggio."
-                     + HINT, reply_markup=kb.nav("a:menu"))
+    p = msg.text.split(maxsplit=1)
+    pagina = int(p[1]) - 1 if len(p) > 1 and p[1].strip().isdigit() else 0
+    await _hist(msg, "all", max(0, pagina))
+
+
+@admin_router.callback_query(F.data == "a:hist")
+async def cb_hist(cb: CallbackQuery):
+    await cb.answer()
+    await _hist(cb.message, "all", 0, edit=True)
+
+
+@admin_router.callback_query(F.data.startswith("a:hist:"))
+async def cb_hist_page(cb: CallbackQuery):
+    pezzi = (cb.data or "").split(":")
+    filtro, pagina = "all", 0
+    if len(pezzi) > 2:
+        if pezzi[2] in FILTRI_NOMI:
+            filtro = pezzi[2]
+            if len(pezzi) > 3 and pezzi[3].isdigit():
+                pagina = int(pezzi[3])
+        elif pezzi[2].isdigit():
+            pagina = int(pezzi[2])
+    await cb.answer()
+    await _hist(cb.message, filtro, pagina, edit=True)
+
+
+@admin_router.callback_query(F.data.startswith("a:rev:"))
+async def revoke_cb(cb: CallbackQuery):
+    pezzi = (cb.data or "").split(":")
+    aid, filtro, page = None, "all", 0
+    if len(pezzi) > 2 and pezzi[2].isdigit():
+        aid = int(pezzi[2])
+    if len(pezzi) > 3 and pezzi[3] in FILTRI_NOMI:
+        filtro = pezzi[3]
+    if len(pezzi) > 4 and pezzi[4].isdigit():
+        page = int(pezzi[4])
+    row = await db.revoke(aid) if aid else None
+    await cb.answer("Revocata" if row else "Non trovata")
+    if row:
+        await db.log(cb.from_user.id, "revoca", str(row["id"]))
+    await _hist(cb.message, filtro, page, edit=True)
+
 
 ```

@@ -1,4 +1,4 @@
-# handlers.py — parte 18/56
+# handlers.py — parte 18/58
 
 ```
                 callback_data=f"a:manl:{r['id']}:{uid}")])

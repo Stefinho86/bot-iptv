@@ -1,4 +1,4 @@
-# handlers.py — parte 6/56
+# handlers.py — parte 6/58
 
 ```
             "/admin_del-rimuovi un amministratore\n"

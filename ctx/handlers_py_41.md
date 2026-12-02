@@ -1,4 +1,4 @@
-# handlers.py — parte 41/56
+# handlers.py — parte 41/58
 
 ```
     await cb.answer("Rimanda le liste")

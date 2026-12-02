@@ -1,4 +1,4 @@
-# handlers.py — parte 44/56
+# handlers.py — parte 44/58
 
 ```
     await msg.answer(testo_rip, reply_markup=kbd)

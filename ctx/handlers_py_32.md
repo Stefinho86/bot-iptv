@@ -1,4 +1,4 @@
-# handlers.py — parte 32/56
+# handlers.py — parte 32/58
 
 ```
 async def cb_pun(cb: CallbackQuery, state: FSMContext):

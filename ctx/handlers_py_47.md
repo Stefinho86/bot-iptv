@@ -1,4 +1,4 @@
-# handlers.py — parte 47/56
+# handlers.py — parte 47/58
 
 ```
                   InlineKeyboardMarkup(inline_keyboard=[nav] + bottoni + coda))
@@ -52,13 +52,13 @@ FILTRI_NOMI = {
     "rev": "↩️ Revocate",
 }
 
-@admin_router.message(Command("assegnazioni"))
-async def hist_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    pagina = int(p[1]) - 1 if len(p) > 1 and p[1].strip().isdigit() else 0
-    await _hist(msg, page=max(0, pagina))
-
-
-@admin_router.callback_query(F.data == "a:hist")
+def _stato_corto(r):
+    if r["revoked"]:
+        return "🚫"
+    if r["thanked_at"]:
+        return "✅ " + _ora(r["thanked_at"], "%H:%M")
+    if r["thanks_deadline"]:
+        manca = (r["thanks_deadline"] - dt.datetime.now(dt.timezone.utc)).total_seconds()
+        return f"⏳ {max(1, int(manca // 60))}m" if manca > 0 else "❌"
+    return "—"
 ```

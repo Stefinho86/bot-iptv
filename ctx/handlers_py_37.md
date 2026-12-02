@@ -1,4 +1,4 @@
-# handlers.py — parte 37/56
+# handlers.py — parte 37/58
 
 ```
         testo = ("Mandami indirizzo e porta del pannello.\n\n"

@@ -1,4 +1,4 @@
-# handlers.py — parte 7/56
+# handlers.py — parte 7/58
 
 ```
     """Riga singola: numero, nome cliccabile, username, ID."""

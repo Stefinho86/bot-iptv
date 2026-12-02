@@ -1,4 +1,4 @@
-# handlers.py — parte 25/56
+# handlers.py — parte 25/58
 
 ```
         frase = _fmt(await db.get_setting("ph_consegna"),

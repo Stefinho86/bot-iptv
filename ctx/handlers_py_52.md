@@ -1,64 +1,64 @@
-# handlers.py — parte 52/56
+# handlers.py — parte 52/58
 
 ```
-                      f"🛡 Admin: {len(altri) + len(nomi)}",
-                  InlineKeyboardMarkup(inline_keyboard=tastiera))
+        if not uid:
+            return await _need_target(msg)
+        await db.clear_next(uid)
+        return await msg.answer(f"Attesa azzerata per {uid}.",
+                                reply_markup=await kb.admin_menu())
+    await state.set_state(Ask.wait)
+    await state.update_data(action="reset")
+    await msg.answer("A chi vuoi azzerare l'attesa? Mandami ID, @username "
+                     "o inoltra un suo messaggio." + HINT, reply_markup=kb.nav("a:menu"))
 
-@admin_router.callback_query(F.data == "a:alladmins")
-async def cb_alladmins(cb: CallbackQuery):
-    await cb.answer()
-    await _show_admins(cb)
+# ==================== AMMINISTRATORI ====================
+async def _add_by(msg, raw):
+    uid = await resolve_uid(msg.bot, raw)
+    nome = raw.strip().lstrip("@").strip()
+    if uid:
+        await db.add_admin(uid, nome or None, msg.from_user.id)
+        await db.log(msg.from_user.id, "admin_add", str(uid))
+        return await msg.answer(f"{uid} ora è amministratore.",
+                                reply_markup=await kb.admin_menu())
+    if not nome or " " in nome:
+        return await _need_target(msg)
+    await db.add_admin_name(nome, msg.from_user.id)
+    await db.log(msg.from_user.id, "admin_add_name", nome)
+    await msg.answer(f"@{nome} ora è amministratore, senza bisogno di ID.\n\n"
+                     f"Funziona appena scrive al bot o nel gruppo. "
+                     f"Se cambia username va riaggiunto.",
+                     reply_markup=await kb.admin_menu())
 
-@admin_router.callback_query(F.data.startswith("a:rmadmin:"))
-async def cb_rmadmin(cb: CallbackQuery):
-    uid = int(cb.data.split(":")[2])
-    await cb.answer("Rimosso")
-    await db.del_admin(uid)
-    await db.clear_anon_by_user(uid)
-    await db.log(cb.from_user.id, "admin_del", str(uid))
-    await _show_admins(cb)
+async def _del_by(msg, raw):
+    uid = await resolve_uid(msg.bot, raw)
+    nome = raw.strip().lstrip("@").strip()
+    fatto = False
+    if uid:
+        await db.del_admin(uid)
+        await db.clear_anon_by_user(uid)
+        fatto = True
+    if nome and " " not in nome:
+        await db.del_admin_name(nome)
+        fatto = True
+    if not fatto:
+        return await _need_target(msg)
+    await db.log(msg.from_user.id, "admin_del", str(uid or nome))
+    await msg.answer(f"{uid or '@' + nome} non è più amministratore.",
+                     reply_markup=await kb.admin_menu())
 
-@admin_router.callback_query(F.data.startswith("a:rmname:"))
-async def cb_rmname(cb: CallbackQuery):
-    nome = cb.data.split(":", 2)[2]
-    await cb.answer("Rimosso")
-    await db.del_admin_name(nome)
-    await db.log(cb.from_user.id, "admin_del_name", nome)
-    await _show_admins(cb)
-
-
-# ==================== IMPOSTAZIONI ====================
-@admin_router.message(Command("cooldown"))
-async def cooldown_cmd(msg: Message, state: FSMContext):
+@admin_router.message(Command("admin_add"))
+async def admin_add(msg: Message, state: FSMContext):
     await state.clear()
     p = msg.text.split(maxsplit=1)
     if len(p) > 1:
-        if not p[1].isdigit():
-            return await msg.answer("Serve un numero di giorni, per esempio /cooldown 7",
-                                    reply_markup=kb.nav("a:set"))
-        await db.set_setting("cooldown_days", p[1])
-        return await msg.answer(f"Attesa impostata a {p[1]} giorni.",
-                                reply_markup=await kb.admin_menu())
-    attuale = await db.get_int("cooldown_days")
+        return await _add_by(msg, p[1])
     await state.set_state(Ask.wait)
-    await state.update_data(action="cooldown")
-    await msg.answer(f"L'attesa è impostata a <b>{attuale} giorni</b>.\n\n"
-                     f"Da quanti giorni la vuoi? Mandami un numero." + HINT,
-                     reply_markup=kb.nav("a:set"))
+    await state.update_data(action="admin_add")
+    await msg.answer("Chi vuoi aggiungere come amministratore?\n\n"
+                     "Mandami lo @username: funziona anche se non ha mai scritto al bot.\n"
+                     "In alternativa l'ID numerico o un messaggio inoltrato." + HINT,
+                     reply_markup=kb.nav("a:menu"))
 
-@admin_router.message(Command("setgroup"))
-async def setgroup_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    if len(p) > 1:
-        gid = p[1].strip()
-        await db.set_setting("group_id", gid)
-        return await msg.answer(f"Gruppo impostato: <code>{gid}</code>",
-                                reply_markup=await kb.admin_menu())
-    if msg.chat.type != "private":
-        await db.set_setting("group_id", str(msg.chat.id))
-        return await msg.answer(f"Gruppo impostato: <code>{msg.chat.id}</code>\n"
-                                f"Ora solo i membri possono usare il bot.",
-                                reply_markup=await kb.admin_menu())
-    await state.set_state(Ask.wait)
+@admin_router.message(Command("admin_del"))
+async def admin_del(msg: Message, state: FSMContext):
 ```

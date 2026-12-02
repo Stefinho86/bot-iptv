@@ -1,4 +1,4 @@
-# handlers.py — parte 24/56
+# handlers.py — parte 24/58
 
 ```
     if await db.get_int("enabled") == 0 and not adm:

@@ -1,4 +1,4 @@
-# handlers.py — parte 46/56
+# handlers.py — parte 46/58
 
 ```
     await msg.answer(f"{testa}\n\n{tab}", reply_markup=await kb.admin_menu())

@@ -1,4 +1,4 @@
-# handlers.py — parte 43/56
+# handlers.py — parte 43/58
 
 ```
     kbd.append([InlineKeyboardButton(text=f"💾 SALVA SELEZIONATE ({len(sel)})",

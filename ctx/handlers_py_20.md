@@ -1,4 +1,4 @@
-# handlers.py — parte 20/56
+# handlers.py — parte 20/58
 
 ```
     if not await db.is_admin(msg.from_user.id, msg.from_user.username):

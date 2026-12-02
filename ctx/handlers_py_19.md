@@ -1,4 +1,4 @@
-# handlers.py — parte 19/56
+# handlers.py — parte 19/58
 
 ```
                     f"Lista: L#{r['list_id']}\n"

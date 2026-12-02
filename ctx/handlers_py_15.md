@@ -1,4 +1,4 @@
-# handlers.py — parte 15/56
+# handlers.py — parte 15/58
 
 ```
         inizio = page * PER_PAGE

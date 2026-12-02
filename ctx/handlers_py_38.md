@@ -1,4 +1,4 @@
-# handlers.py — parte 38/56
+# handlers.py — parte 38/58
 
 ```
     indietro = f"a:b:{item['kind']}"

@@ -1,64 +1,64 @@
-# handlers.py — parte 55/56
+# handlers.py — parte 55/58
 
 ```
-@admin_router.message(Ask.wait, F.text | F.photo)
-async def ask_input(msg: Message, state: FSMContext):
-    action = (await state.get_data()).get("action")
-    raw = msg.text or msg.caption or ""
-
-    if action == "cooldown":
-        if not raw.strip().isdigit():
-            return await msg.answer("Serve un numero. Riprova o scrivi /annulla.",
-                                    reply_markup=kb.nav("a:set"))
-        await db.set_setting("cooldown_days", raw.strip())
-        await state.clear()
-        return await msg.answer(f"Attesa impostata a {raw.strip()} giorni.",
-                                reply_markup=await kb.admin_menu())
-
-    if action == "setlink":
-        if not raw.strip().startswith("http"):
-            return await msg.answer("Serve un link che inizi con http. Riprova o scrivi /annulla.",
-                                    reply_markup=kb.nav("a:set"))
-        await db.set_setting("group_link", raw.strip())
-        await state.clear()
+    if len(p) > 1:
+        await db.set_setting("group_link", p[1].strip())
         return await msg.answer("Link salvato.", reply_markup=await kb.admin_menu())
+    await state.set_state(Ask.wait)
+    await state.update_data(action="setlink")
+    await msg.answer("Mandami il link d'invito del gruppo (https://t.me/+...)." + HINT,
+                     reply_markup=kb.nav("a:set"))
 
-    if action == "setgroup":
-        await db.set_setting("group_id", raw.strip())
-        await state.clear()
-        return await msg.answer(f"Gruppo impostato: <code>{raw.strip()}</code>",
-                                reply_markup=await kb.admin_menu())
+@admin_router.message(Command("toggle"))
+async def toggle_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    cur = await db.get_int("enabled")
+    await db.set_setting("enabled", "0" if cur else "1")
+    await msg.answer("Bot spento. Nessuno riceverà liste." if cur else "Bot attivo.",
+                     reply_markup=await kb.admin_menu())
 
-    if action == "utenti":
-        await state.clear()
-        return await _show_users(msg, raw.strip())
+async def _settings_kb():
+    acceso, da, a = await orario.impostazioni()
+    fascia = orario.stato_breve(acceso, da, a)
+    if await _silenzio_totale():
+        fascia = "🔕 silenzio totale"
+    return kb.settings_kb(await db.get_int("cooldown_days"),
+                          await db.get_int("send_proof"),
+                          await db.get_int("enabled"),
+                          await db.get_int("group_only"),
+                          await db.get_setting("group_id"),
+                          fascia)
 
-    if action == "revoca":
-        if not raw.strip().isdigit():
-            return await msg.answer("Serve il numero dell'assegnazione. Riprova o scrivi /annulla.",
-                                    reply_markup=kb.nav("a:hist"))
-        row = await db.revoke(int(raw.strip()))
-        await state.clear()
-        return await msg.answer("Assegnazione revocata." if row else "Assegnazione non trovata.",
-                                reply_markup=await kb.admin_menu())
+@admin_router.callback_query(F.data == "a:set")
+async def cb_set(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    await state.clear()
+    await _edit(cb.message, "Impostazioni", await _settings_kb())
 
-    if action == "admin_add":
-        await state.clear()
-        return await _add_by(msg, raw)
+@admin_router.callback_query(F.data == "s:proof")
+async def s_proof(cb: CallbackQuery):
+    await cb.answer("Foto di prova")
+    cur = await db.get_int("send_proof")
+    await db.set_setting("send_proof", "0" if cur else "1")
+    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
 
-    if action == "admin_del":
-        await state.clear()
-        return await _del_by(msg, raw)
+@admin_router.callback_query(F.data == "s:gonly")
+async def s_gonly(cb: CallbackQuery):
+    await cb.answer("Filtro gruppo")
+    cur = await db.get_int("group_only")
+    await db.set_setting("group_only", "0" if cur else "1")
+    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
 
-    uid = await _target(msg, raw)
-    if not uid:
-        return await _need_target(msg)
-    await db.ensure_user(uid)
+@admin_router.callback_query(F.data == "s:toggle")
+async def s_toggle(cb: CallbackQuery):
+    cur = await db.get_int("enabled")
+    await db.set_setting("enabled", "0" if cur else "1")
+    await cb.answer("Bot spento" if cur else "Bot attivo")
+    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
 
-    if action == "ban":
-        await db.ban(uid, "deciso da admin")
-        await db.log(msg.from_user.id, "ban", str(uid))
-        testo = f"Utente {uid} bannato."
-    elif action == "unban":
-        await db.unban(uid)
+@admin_router.callback_query(F.data == "s:cool")
+async def s_cool(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    attuale = await db.get_int("cooldown_days")
+    await state.set_state(Ask.wait)
 ```

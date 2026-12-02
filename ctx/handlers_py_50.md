@@ -1,64 +1,64 @@
-# handlers.py — parte 50/56
+# handlers.py — parte 50/58
 
 ```
-@admin_router.message(Command("unban"))
-async def unban_cmd(msg: Message, state: FSMContext):
+@admin_router.message(Command("revoca"))
+async def revoca_cmd(msg: Message, state: FSMContext):
     await state.clear()
     p = msg.text.split(maxsplit=1)
     if len(p) > 1:
-        uid = await resolve_uid(msg.bot, p[1])
-        if not uid:
-            return await _need_target(msg)
-        await db.unban(uid)
-        return await msg.answer(f"Utente {uid} sbloccato.",
+        row = await db.revoke(int(p[1])) if p[1].isdigit() else None
+        return await msg.answer("Revocata." if row else "ID assegnazione non valido.",
                                 reply_markup=await kb.admin_menu())
     await state.set_state(Ask.wait)
-    await state.update_data(action="unban")
-    await msg.answer("Chi vuoi sbloccare? Mandami ID, @username o inoltra un suo messaggio."
-                     + HINT, reply_markup=kb.nav("a:menu"))
+    await state.update_data(action="revoca")
+    await msg.answer("Quale assegnazione vuoi revocare? Mandami il numero "
+                     "(lo trovi con /assegnazioni)." + HINT,
+                     reply_markup=kb.nav("a:hist:all:0"))
 
-@admin_router.message(Command("reset"))
-async def reset_cmd(msg: Message, state: FSMContext):
+# ==================== UTENTI ====================
+@admin_router.message(Command("utenti"))
+async def users_cmd(msg: Message, state: FSMContext):
     await state.clear()
     p = msg.text.split(maxsplit=1)
     if len(p) > 1:
-        uid = await resolve_uid(msg.bot, p[1])
-        if not uid:
-            return await _need_target(msg)
-        await db.clear_next(uid)
-        return await msg.answer(f"Attesa azzerata per {uid}.",
-                                reply_markup=await kb.admin_menu())
+        return await _show_users(msg, p[1])
     await state.set_state(Ask.wait)
-    await state.update_data(action="reset")
-    await msg.answer("A chi vuoi azzerare l'attesa? Mandami ID, @username "
-                     "o inoltra un suo messaggio." + HINT, reply_markup=kb.nav("a:menu"))
+    await state.update_data(action="utenti")
+    await msg.answer("Chi vuoi cercare? Mandami ID o @username." + HINT,
+                     reply_markup=kb.nav("a:menu"))
 
-# ==================== AMMINISTRATORI ====================
-async def _add_by(msg, raw):
-    uid = await resolve_uid(msg.bot, raw)
-    nome = raw.strip().lstrip("@").strip()
-    if uid:
-        await db.add_admin(uid, nome or None, msg.from_user.id)
-        await db.log(msg.from_user.id, "admin_add", str(uid))
-        return await msg.answer(f"{uid} ora è amministratore.",
-                                reply_markup=await kb.admin_menu())
-    if not nome or " " in nome:
-        return await _need_target(msg)
-    await db.add_admin_name(nome, msg.from_user.id)
-    await db.log(msg.from_user.id, "admin_add_name", nome)
-    await msg.answer(f"@{nome} ora è amministratore, senza bisogno di ID.\n\n"
-                     f"Funziona appena scrive al bot o nel gruppo. "
-                     f"Se cambia username va riaggiunto.",
-                     reply_markup=await kb.admin_menu())
-
-async def _del_by(msg, raw):
-    uid = await resolve_uid(msg.bot, raw)
-    nome = raw.strip().lstrip("@").strip()
-    fatto = False
-    if uid:
-        await db.del_admin(uid)
-        await db.clear_anon_by_user(uid)
-        fatto = True
-    if nome and " " not in nome:
-        await db.del_admin_name(nome)
+async def _show_users(msg, q):
+    rows = await db.find_users(q)
+    if not rows:
+        return await msg.answer("Nessun utente trovato.",
+                                reply_markup=kb.nav("a:menu"))
+    corpo, azioni = [], []
+    for n, r in enumerate(rows, 1):
+        bannato = bool(r["banned"])
+        corpo.append([str(n), _nome(r), _utente(r), str(r["user_id"]),
+                      "sì" if bannato else "no",
+                      _ora(r["next_available"]) if r["next_available"] else "—"])
+        azioni.append(InlineKeyboardButton(
+            text=f"{n}. {'♻️' if bannato else '🚫'}",
+            callback_data=f"u:{'unban' if bannato else 'ban'}:{r['user_id']}"))
+    tab = _tabella(["#", "NOME", "USERNAME", "ID", "BAN", "PROSSIMA"], corpo,
+                   larghezze=[2, 16, 14, 12, 4, 12])
+    righe_kbd = [azioni[i:i + 5] for i in range(0, len(azioni), 5)]
+    righe_kbd.append([InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")])
+    righe_kbd.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
+    await msg.answer(f"<b>👤 Trovati: {len(rows)}</b>\n\n{tab}",
+                     reply_markup=InlineKeyboardMarkup(inline_keyboard=righe_kbd))
+  
+@admin_router.callback_query(F.data.startswith("u:ban:"))
+async def cb_ban(cb: CallbackQuery):
+    pezzi = (cb.data or "").split(":")
+    try:
+        uid = int(pezzi[2])
+    except (IndexError, ValueError):
+        return await cb.answer("Pulsante non valido", show_alert=True)
+    await cb.answer("Bannato")
+    await db.ensure_user(uid)
+    await db.ban(uid, "deciso da admin")
+    await db.log(cb.from_user.id, "ban", str(uid))
+    await cb.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(
 ```

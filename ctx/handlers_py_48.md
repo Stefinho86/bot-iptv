@@ -1,64 +1,64 @@
-# handlers.py — parte 48/56
+# handlers.py — parte 48/58
 
 ```
-async def cb_hist(cb: CallbackQuery):
-    await cb.answer()
-    await _hist(cb.message, edit=True)
 
 
-@admin_router.callback_query(F.data.startswith("a:hist:"))
-async def cb_hist_page(cb: CallbackQuery):
-    pezzi = (cb.data or "").split(":")
-    filtro, pagina = "all", 0
-    if len(pezzi) > 2:
-        if pezzi[2] in FILTRI_NOMI:
-            filtro = pezzi[2]
-            if len(pezzi) > 3 and pezzi[3].isdigit():
-                pagina = int(pezzi[3])
-        elif pezzi[2].isdigit():
-            pagina = int(pezzi[2])
-    await cb.answer()
-    await _hist(cb.message, filtro, pagina, edit=True)
-
-
-@admin_router.callback_query(F.data.startswith("a:rev:"))
-async def revoke_cb(cb: CallbackQuery):
-    pezzi = (cb.data or "").split(":")
-    aid, filtro, page = None, "all", 0
-    if len(pezzi) > 2 and pezzi[2].isdigit():
-        aid = int(pezzi[2])
-    if len(pezzi) > 3 and pezzi[3] in FILTRI_NOMI:
-        filtro = pezzi[3]
-    if len(pezzi) > 4 and pezzi[4].isdigit():
-        page = int(pezzi[4])
-    row = await db.revoke(aid) if aid else None
-    await cb.answer("Revocata" if row else "Non trovata")
-    if row:
-        await db.log(cb.from_user.id, "revoca", str(row["id"]))
-    await _hist(cb.message, filtro, page, edit=True)
-
-
-@admin_router.message(Command("revoca"))
-async def revoca_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    if len(p) > 1:
-        row = await db.revoke(int(p[1])) if p[1].isdigit() else None
-        return await msg.answer("Revocata." if row else "ID assegnazione non valido.",
-                                reply_markup=await kb.admin_menu())
-    await state.set_state(Ask.wait)
-    await state.update_data(action="revoca")
-    await msg.answer("Quale assegnazione vuoi revocare? Mandami il numero "
-                     "(lo trovi con /assegnazioni)." + HINT,
-                     reply_markup=kb.nav("a:hist:all:0"))
-
-# ==================== UTENTI ====================
-@admin_router.message(Command("utenti"))
-async def users_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    if len(p) > 1:
-        return await _show_users(msg, p[1])
-    await state.set_state(Ask.wait)
-    await state.update_data(action="utenti")
+async def _hist(target, filtro="all", page=0, edit=False):
+    try:
+        if filtro not in FILTRI_NOMI:
+            filtro = "all"
+        st = await db.assignments_stats()
+        tot = st["si"]
+        if not tot:
+            testo = "Nessuna assegnazione registrata."
+            kbd = kb.nav("a:menu")
+            if edit:
+                return await _edit(target, testo, kbd)
+            return await target.answer(testo, reply_markup=kbd)
+        quanti = await db.count_assignments(filtro)
+        pagine = max(1, (quanti + PER_PAGE_HIST - 1) // PER_PAGE_HIST)
+        page = max(0, min(int(page), pagine - 1))
+        rows = await db.assignments_page(page * PER_PAGE_HIST, PER_PAGE_HIST, filtro)
+        inizio = page * PER_PAGE_HIST
+        corpo = []
+        for scarto, r in enumerate(rows, 1):
+            who = f"@{r['username']}" if r["username"] else (
+                _nome(r) if r["full_name"] else str(r["user_id"]))
+            corpo.append([str(inizio + scarto), _ora(r["assigned_at"], "%d/%m %H:%M"),
+                          f"#{r['id']}", f"L{r['list_id']} {r['kind'] or '?'}",
+                          who, _stato_corto(r)])
+        tab = _tabella(["#", "DATA", "ASS.", "LISTA", "UTENTE", "STATO"], corpo,
+                       larghezze=[3, 11, 5, 10, 18, 9])
+        filtro_kb, riga = [], []
+        for chiave, etichetta in FILTRI_NOMI.items():
+            valore = {"all": st["si"], "attesa": st["attesa"], "ok": st["si"],
+                      "ko": st["no"], "rev": st["rev"]}[chiave]
+            segno = "• " if chiave == filtro else ""
+            riga.append(InlineKeyboardButton(
+                text=f"{segno}{etichetta} {valore}",
+                callback_data=f"a:hist:{chiave}:0"))
+        filtro_kb.append(riga[:3])
+        filtro_kb.append(riga[3:])
+        revoca = []
+        for r in rows:
+            if not r["revoked"]:
+                revoca.append(InlineKeyboardButton(
+                    text=f"↩️ #{r['id']}",
+                    callback_data=f"a:rev:{r['id']}:{filtro}:{page}"))
+        kbd_righe = list(filtro_kb)
+        for i in range(0, len(revoca), 4):
+            kbd_righe.append(revoca[i:i + 4])
+        kbd_righe.append([
+            InlineKeyboardButton(text="◀️" if page > 0 else "·",
+                                 callback_data=f"a:hist:{filtro}:{max(0, page - 1)}"),
+            InlineKeyboardButton(text=f"pag. {page + 1}/{pagine}",
+                                 callback_data="a:noop"),
+            InlineKeyboardButton(
+                text="▶️" if page + 1 < pagine else "·",
+                callback_data=f"a:hist:{filtro}:{min(pagine - 1, page + 1)}"),
+        ])
+        kbd_righe.append([InlineKeyboardButton(text="🖐 Ringraziamenti",
+                                               callback_data="a:man")])
+        kbd_righe.append([InlineKeyboardButton(text="⬅️ Indietro",
+                                               callback_data="a:menu")])
 ```

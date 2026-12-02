@@ -1,4 +1,4 @@
-# handlers.py — parte 14/56
+# handlers.py — parte 14/58
 
 ```
         righe.append(numeri)

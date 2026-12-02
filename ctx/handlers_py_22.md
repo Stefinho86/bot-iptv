@@ -1,4 +1,4 @@
-# handlers.py — parte 22/56
+# handlers.py — parte 22/58
 
 ```
         if ha_attesa:

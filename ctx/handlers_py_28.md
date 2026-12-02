@@ -1,4 +1,4 @@
-# handlers.py — parte 28/56
+# handlers.py — parte 28/58
 
 ```
     await db.set_setting("silenzio_on", "0" if cur else "1")

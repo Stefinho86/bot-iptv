@@ -1,4 +1,4 @@
-# handlers.py — parte 35/56
+# handlers.py — parte 35/58
 
 ```
     pagina = int(p[1]) - 1 if len(p) > 1 and p[1].strip().isdigit() else 0
