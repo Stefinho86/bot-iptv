@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS users(
 CREATE TABLE IF NOT EXISTS lists(
   id SERIAL PRIMARY KEY, kind TEXT NOT NULL, payload JSONB NOT NULL, label TEXT,
   status TEXT NOT NULL DEFAULT 'free', added_by BIGINT, added_at TIMESTAMPTZ NOT NULL,
-  tested BOOLEAN NOT NULL DEFAULT FALSE, test_ok BOOLEAN NOT NULL DEFAULT FALSE, test_note TEXT);
+  tested BOOLEAN NOT NULL DEFAULT FALSE, test_ok BOOLEAN NOT NULL DEFAULT FALSE, test_note TEXT,
+    scadenza TIMESTAMPTZ);
 
 CREATE TABLE IF NOT EXISTS assignments(
   id SERIAL PRIMARY KEY, list_id INTEGER NOT NULL, user_id BIGINT NOT NULL,
@@ -54,6 +55,7 @@ DEFAULTS = {
     "group_only": "1",
     "group_link": "",
     "thanks_min": "10",
+    "lista_validita_giorni": "30",
     "silenzio_on": "0",
     "silenzio_da": "00:00",
     "silenzio_a": "07:00",
@@ -149,6 +151,4 @@ NUOVA_API = "https://raw.githubusercontent.com/marchrius/Battute.json/master/bat
 
 _pool = None
 
-
-def now() -> dt.datetime:
 ```

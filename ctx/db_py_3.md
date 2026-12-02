@@ -1,6 +1,13 @@
 # db.py — parte 3/5
 
 ```
+async def touch_user(uid, username, full_name):
+    async with _pool.acquire() as c:
+        await c.execute(
+            "INSERT INTO users(user_id,username,full_name,first_seen) VALUES($1,$2,$3,$4) "
+            "ON CONFLICT(user_id) DO UPDATE SET username=excluded.username, "
+            "full_name=excluded.full_name", uid, username, full_name, now())
+        if username:
             migrato = await c.fetchval(
                 "DELETE FROM admin_names WHERE lower(username)=lower($1) RETURNING username",
                 username)
@@ -56,10 +63,13 @@ async def ensure_user(uid):
 
 
 async def add_list(kind, payload, label, by):
+    giorni = await get_int("lista_validita_giorni")
+    scad = now() + dt.timedelta(days=giorni) if giorni > 0 else None
     async with _pool.acquire() as c:
         return await c.fetchval(
-            "INSERT INTO lists(kind,payload,label,added_by,added_at) VALUES($1,$2,$3,$4,$5) RETURNING id",
-            kind, json.dumps(payload, ensure_ascii=False), label, by, now())
+            "INSERT INTO lists(kind,payload,label,added_by,added_at,scadenza) "
+            "VALUES($1,$2,$3,$4,$5,$6) RETURNING id",
+            kind, json.dumps(payload, ensure_ascii=False), label, by, now(), scad)
 
 
 async def lista_simile(kind, payload):
@@ -100,8 +110,8 @@ async def random_free_ok():
 async def free_lists(limit=15):
     async with _pool.acquire() as c:
         return await c.fetch(
-            "SELECT id,kind,label,added_at FROM lists WHERE status='free' ORDER BY id DESC LIMIT $1",
-            limit)
+            "SELECT id,kind,label,added_at,scadenza FROM lists WHERE status='free' "
+            "ORDER BY id DESC LIMIT $1", limit)
 
 
 async def payload_of(row):
@@ -141,14 +151,4 @@ async def ultima_non_ringraziata(uid):
     async with _pool.acquire() as c:
         return await c.fetchrow(
             "SELECT a.*, l.kind FROM assignments a LEFT JOIN lists l ON l.id=a.list_id "
-            "WHERE a.user_id=$1 AND a.revoked=FALSE AND a.thanked_at IS NULL "
-            "AND a.thanks_deadline IS NOT NULL ORDER BY a.id DESC LIMIT 1", uid)
-
-
-async def mark_thanked(uid):
-    async with _pool.acquire() as c:
-        return await c.fetchval(
-            "UPDATE assignments SET thanked_at=$2 WHERE id = ("
-            "  SELECT id FROM assignments WHERE user_id=$1 AND revoked=FALSE "
-            "  AND thanked_at IS NULL AND thanks_deadline IS NOT NULL "
 ```

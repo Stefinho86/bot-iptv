@@ -1,6 +1,8 @@
 # db.py — parte 2/5
 
 ```
+
+def now() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
 
 
@@ -12,9 +14,14 @@ async def init():
         await c.execute(SCHEMA)
         await c.execute("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS thanks_deadline TIMESTAMPTZ")
         await c.execute("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS thanked_at TIMESTAMPTZ")
-        for k, v in DEFAULTS.items():
-            await c.execute("INSERT INTO settings(key,value) VALUES($1,$2) "
-                            "ON CONFLICT(key) DO NOTHING", k, v)
+    await c.execute("ALTER TABLE lists ADD COLUMN IF NOT EXISTS scadenza TIMESTAMPTZ")
+    for k, v in DEFAULTS.items():
+        await c.execute(("INSERT INTO settings(key,value) VALUES($1,$2) "
+                         "ON CONFLICT(key) DO NOTHING"), k, v)
+    await c.execute((
+        "UPDATE lists SET scadenza = added_at + (s.v::int || ' days')::interval "
+        "FROM (SELECT value v FROM settings WHERE key='lista_validita_giorni') s "
+        "WHERE lists.scadenza IS NULL AND s.v::int > 0"))
         versione = await c.fetchval("SELECT value FROM settings WHERE key='ph_ver'")
         if (versione or "") != PHRASE_VER:
             for k in FRASI_CHIAVI:
@@ -144,11 +151,4 @@ async def clear_anon_by_user(uid):
         await c.execute("DELETE FROM anon_verified WHERE user_id=$1", uid)
 
 
-async def touch_user(uid, username, full_name):
-    async with _pool.acquire() as c:
-        await c.execute(
-            "INSERT INTO users(user_id,username,full_name,first_seen) VALUES($1,$2,$3,$4) "
-            "ON CONFLICT(user_id) DO UPDATE SET username=excluded.username, "
-            "full_name=excluded.full_name", uid, username, full_name, now())
-        if username:
 ```

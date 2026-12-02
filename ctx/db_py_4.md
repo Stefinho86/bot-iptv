@@ -1,6 +1,16 @@
 # db.py — parte 4/5
 
 ```
+            "WHERE a.user_id=$1 AND a.revoked=FALSE AND a.thanked_at IS NULL "
+            "AND a.thanks_deadline IS NOT NULL ORDER BY a.id DESC LIMIT 1", uid)
+
+
+async def mark_thanked(uid):
+    async with _pool.acquire() as c:
+        return await c.fetchval(
+            "UPDATE assignments SET thanked_at=$2 WHERE id = ("
+            "  SELECT id FROM assignments WHERE user_id=$1 AND revoked=FALSE "
+            "  AND thanked_at IS NULL AND thanks_deadline IS NOT NULL "
             "  ORDER BY id DESC LIMIT 1) RETURNING id", uid, now())
 
 
@@ -49,31 +59,44 @@ async def assignments(limit=20):
             "ORDER BY a.id DESC LIMIT $1", limit)
 
 
-async def count_assignments():
+async def count_assignments(filtro="all"):
+    cond = _FILTRI.get(filtro, _FILTRI["all"])
     async with _pool.acquire() as c:
-        return await c.fetchval("SELECT COUNT(*) FROM assignments")
+        return await c.fetchval(
+            f"SELECT COUNT(*) FROM assignments WHERE {cond}", now())
 
 
-async def assignments_page(offset, limit):
+async def assignments_page(offset, limit, filtro="all"):
+    cond = _FILTRI.get(filtro, _FILTRI["all"])
     async with _pool.acquire() as c:
         return await c.fetch(
             "SELECT a.*, l.kind, l.label, u.username, u.full_name FROM assignments a "
             "JOIN lists l ON l.id=a.list_id LEFT JOIN users u ON u.user_id=a.user_id "
-            "ORDER BY a.id DESC OFFSET $1 LIMIT $2", offset, limit)
+            f"WHERE {cond} ORDER BY a.assigned_at DESC, a.id DESC OFFSET $2 LIMIT $3",
+            now(), offset, limit)
 
+
+_FILTRI = {
+    "all": "($1::timestamptz IS NOT NULL)",
+    "attesa": ("NOT revoked AND thanked_at IS NULL AND thanks_deadline IS NOT NULL "
+               "AND thanks_deadline > $1"),
+    "ok": "($1::timestamptz IS NOT NULL) AND thanked_at IS NOT NULL",
+    "ko": ("NOT revoked AND thanked_at IS NULL AND thanks_deadline IS NOT NULL "
+           "AND thanks_deadline <= $1"),
+    "rev": "($1::timestamptz IS NOT NULL) AND revoked",
+}
 
 async def assignments_stats():
     async with _pool.acquire() as c:
-        r = await c.fetchrow(
-            "SELECT "
-            " COUNT(*) FILTER (WHERE thanked_at IS NOT NULL) AS si, "
-            " COUNT(*) FILTER (WHERE revoked) AS rev, "
-            " COUNT(*) FILTER (WHERE NOT revoked AND thanked_at IS NULL "
-            "   AND thanks_deadline IS NOT NULL AND thanks_deadline <= now()) AS no, "
-            " COUNT(*) FILTER (WHERE NOT revoked AND thanked_at IS NULL "
-            "   AND thanks_deadline > now()) AS attesa "
-            "FROM assignments")
-    return dict(r)
+        row = await c.fetchrow(
+            "SELECT COUNT(*) AS si, "
+            "COUNT(*) FILTER (WHERE revoked) AS rev, "
+            "COUNT(*) FILTER (WHERE NOT revoked AND thanked_at IS NULL "
+            " AND thanks_deadline IS NOT NULL AND thanks_deadline <= $1) AS no, "
+            "COUNT(*) FILTER (WHERE NOT revoked AND thanked_at IS NULL "
+            " AND thanks_deadline IS NOT NULL AND thanks_deadline > $1) AS attesa "
+            "FROM assignments", now())
+        return dict(row)
 
 
 async def revoke(aid):
@@ -109,8 +132,10 @@ async def stats():
 
 async def all_free_payloads():
     async with _pool.acquire() as c:
-        rows = await c.fetch("SELECT id,kind,payload,label,added_at FROM lists WHERE status='free'")
-        return [{**dict(r), "added_at": r["added_at"].isoformat()} for r in rows]
+        rows = await c.fetch(
+            "SELECT id,kind,payload,label,added_at,scadenza FROM lists WHERE status='free'")
+        return [{**dict(r), "added_at": r["added_at"].isoformat(),
+             "scadenza": r["scadenza"].isoformat() if r["scadenza"] else None} for r in rows]
 
 
 # ---- elenchi utenti: righe vere, il taglio avviene in Python ----
@@ -126,29 +151,4 @@ async def all_users_list(escludi):
 
 
 async def banned_users_list():
-    async with _pool.acquire() as c:
-        return await c.fetch(
-            "SELECT user_id, username, full_name, ban_reason FROM users "
-            "WHERE banned = TRUE ORDER BY first_seen DESC")
-
-
-async def all_users(offset, limit, escludi):
-    async with _pool.acquire() as c:
-        return await c.fetch(
-            "SELECT user_id, username, full_name, banned FROM users "
-            "WHERE user_id <> ALL($3::bigint[]) "
-            "AND user_id NOT IN (SELECT user_id FROM admins) "
-            "AND (username IS NULL OR lower(username) NOT IN "
-            "     (SELECT lower(username) FROM admin_names)) "
-            "ORDER BY first_seen DESC OFFSET $1 LIMIT $2",
-            offset, limit, list(escludi))
-
-
-async def count_users(escludi):
-    async with _pool.acquire() as c:
-        return await c.fetchval(
-            "SELECT COUNT(*) FROM users WHERE user_id <> ALL($1::bigint[]) "
-            "AND user_id NOT IN (SELECT user_id FROM admins) "
-            "AND (username IS NULL OR lower(username) NOT IN "
-            "     (SELECT lower(username) FROM admin_names))", list(escludi))
 ```
