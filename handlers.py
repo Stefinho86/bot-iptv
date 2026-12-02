@@ -1533,7 +1533,7 @@ async def cb_revoca(cb: CallbackQuery, state: FSMContext):
     await state.set_state(Ask.wait)
     await state.update_data(action="revoca")
     await _edit(cb.message, "Quale assegnazione vuoi revocare? Mandami il numero "
-                            "(lo trovi in Assegnazioni)." + HINT, kb.nav("a:hist:all:0"))
+                            "(lo trovi in Assegnazioni)." + HINT, kb.nav("a:menu"))
 
 @admin_router.callback_query(F.data == "a:reset")
 async def cb_reset(cb: CallbackQuery, state: FSMContext):
@@ -2944,7 +2944,7 @@ async def revoca_cmd(msg: Message, state: FSMContext):
     await state.update_data(action="revoca")
     await msg.answer("Quale assegnazione vuoi revocare? Mandami il numero "
                      "(lo trovi con /assegnazioni)." + HINT,
-                     reply_markup=kb.nav("a:hist:all:0"))
+                     reply_markup=kb.nav("a:menu"))
 
 # ==================== UTENTI ====================
 @admin_router.message(Command("utenti"))
