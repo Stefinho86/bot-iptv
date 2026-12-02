@@ -3,13 +3,14 @@ on:
   push:
     branches: [main]
     paths-ignore: ["CONTEXT.md"]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Concatena i sorgenti
         run: |
           echo "# Contesto bot-iptv" > CONTEXT.md
@@ -26,4 +27,4 @@ jobs:
           git config user.email bot@local
           git add CONTEXT.md
           git commit -m "aggiorna CONTEXT.md" || exit 0
-          git push
+          git push origin HEAD:main
