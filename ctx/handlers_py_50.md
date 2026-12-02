@@ -7,7 +7,7 @@
     await state.update_data(action="revoca")
     await msg.answer("Quale assegnazione vuoi revocare? Mandami il numero "
                      "(lo trovi con /assegnazioni)." + HINT,
-                     reply_markup=kb.nav("a:hist:all:0"))
+                     reply_markup=kb.nav("a:menu"))
 
 # ==================== UTENTI ====================
 @admin_router.message(Command("utenti"))
