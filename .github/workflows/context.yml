@@ -30,13 +30,13 @@ jobs:
               if not p.is_file():
                   continue
               righe = p.read_text(encoding="utf-8").splitlines()
-              parti = [righe[i:i+350] for i in range(0, len(righe), 350)] or [[]]
+              parti = [righe[i:i+150] for i in range(0, len(righe), 150)] or [[]]
               for k, blocco in enumerate(parti, 1):
                   nome = f"{f.replace('.', '_')}_{k}.md"
                   (out / nome).write_text(
                       f"# {f} — parte {k}/{len(parti)}\n\n```\n" + "\n".join(blocco) + "\n```\n",
                       encoding="utf-8")
-                  idx.append(f"- {nome} ({f} righe {350*(k-1)+1}-{350*k})")
+                  idx.append(f"- {nome} ({f} righe {150*(k-1)+1}-{150*k})")
                   n += 1
           (out / "INDEX.md").write_text("\n".join(idx), encoding="utf-8")
           print(f"scritti {n} file")
