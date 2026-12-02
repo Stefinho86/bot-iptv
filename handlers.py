@@ -2809,18 +2809,99 @@ FILTRI_NOMI = {
     "rev": "↩️ Revocate",
 }
 
+def _stato_corto(r):
+    if r["revoked"]:
+        return "🚫"
+    if r["thanked_at"]:
+        return "✅ " + _ora(r["thanked_at"], "%H:%M")
+    if r["thanks_deadline"]:
+        manca = (r["thanks_deadline"] - dt.datetime.now(dt.timezone.utc)).total_seconds()
+        return f"⏳ {max(1, int(manca // 60))}m" if manca > 0 else "❌"
+    return "—"
+
+
+async def _hist(target, filtro="all", page=0, edit=False):
+    try:
+        if filtro not in FILTRI_NOMI:
+            filtro = "all"
+        st = await db.assignments_stats()
+        tot = st["si"]
+        if not tot:
+            testo = "Nessuna assegnazione registrata."
+            kbd = kb.nav("a:menu")
+            if edit:
+                return await _edit(target, testo, kbd)
+            return await target.answer(testo, reply_markup=kbd)
+        quanti = await db.count_assignments(filtro)
+        pagine = max(1, (quanti + PER_PAGE_HIST - 1) // PER_PAGE_HIST)
+        page = max(0, min(int(page), pagine - 1))
+        rows = await db.assignments_page(page * PER_PAGE_HIST, PER_PAGE_HIST, filtro)
+        inizio = page * PER_PAGE_HIST
+        corpo = []
+        for scarto, r in enumerate(rows, 1):
+            who = f"@{r['username']}" if r["username"] else (
+                _nome(r) if r["full_name"] else str(r["user_id"]))
+            corpo.append([str(inizio + scarto), _ora(r["assigned_at"], "%d/%m %H:%M"),
+                          f"#{r['id']}", f"L{r['list_id']} {r['kind'] or '?'}",
+                          who, _stato_corto(r)])
+        tab = _tabella(["#", "DATA", "ASS.", "LISTA", "UTENTE", "STATO"], corpo,
+                       larghezze=[3, 11, 5, 10, 18, 9])
+        filtro_kb, riga = [], []
+        for chiave, etichetta in FILTRI_NOMI.items():
+            valore = {"all": st["si"], "attesa": st["attesa"], "ok": st["si"],
+                      "ko": st["no"], "rev": st["rev"]}[chiave]
+            segno = "• " if chiave == filtro else ""
+            riga.append(InlineKeyboardButton(
+                text=f"{segno}{etichetta} {valore}",
+                callback_data=f"a:hist:{chiave}:0"))
+        filtro_kb.append(riga[:3])
+        filtro_kb.append(riga[3:])
+        revoca = []
+        for r in rows:
+            if not r["revoked"]:
+                revoca.append(InlineKeyboardButton(
+                    text=f"↩️ #{r['id']}",
+                    callback_data=f"a:rev:{r['id']}:{filtro}:{page}"))
+        kbd_righe = list(filtro_kb)
+        for i in range(0, len(revoca), 4):
+            kbd_righe.append(revoca[i:i + 4])
+        kbd_righe.append([
+            InlineKeyboardButton(text="◀️" if page > 0 else "·",
+                                 callback_data=f"a:hist:{filtro}:{max(0, page - 1)}"),
+            InlineKeyboardButton(text=f"pag. {page + 1}/{pagine}",
+                                 callback_data="a:noop"),
+            InlineKeyboardButton(
+                text="▶️" if page + 1 < pagine else "·",
+                callback_data=f"a:hist:{filtro}:{min(pagine - 1, page + 1)}"),
+        ])
+        kbd_righe.append([InlineKeyboardButton(text="🖐 Ringraziamenti",
+                                               callback_data="a:man")])
+        kbd_righe.append([InlineKeyboardButton(text="⬅️ Menu",
+                                               callback_data="a:menu")])
+        testa = (f"<b>📤 Assegnazioni</b> · filtro <b>{FILTRI_NOMI[filtro]}</b> · "
+                 f"{quanti} voci · pagina {page + 1}/{pagine}\n"
+                 f"Totale {tot} · ✅ {st['si']} · ⏳ {st['attesa']} · "
+                 f"❌ {st['no']} · 🚫 {st['rev']}")
+        corpo_testo = f"{testa}\n\n{tab}" if rows else f"{testa}\n\n<i>Nessuna voce.</i>"
+        kbd = InlineKeyboardMarkup(inline_keyboard=kbd_righe)
+        if edit:
+            return await _edit(target, corpo_testo, kbd)
+        await target.answer(corpo_testo, reply_markup=kbd)
+    except Exception as e:
+        await _avvisa(None, e)
+      
 @admin_router.message(Command("assegnazioni"))
 async def hist_cmd(msg: Message, state: FSMContext):
     await state.clear()
     p = msg.text.split(maxsplit=1)
     pagina = int(p[1]) - 1 if len(p) > 1 and p[1].strip().isdigit() else 0
-    await _hist(msg, page=max(0, pagina))
+    await _hist(msg, "all", max(0, pagina))
 
 
 @admin_router.callback_query(F.data == "a:hist")
 async def cb_hist(cb: CallbackQuery):
     await cb.answer()
-    await _hist(cb.message, edit=True)
+    await _hist(cb.message, "all", 0, edit=True)
 
 
 @admin_router.callback_query(F.data.startswith("a:hist:"))
@@ -2886,21 +2967,30 @@ async def _show_users(msg, q):
     if not rows:
         return await msg.answer("Nessun utente trovato.",
                                 reply_markup=kb.nav("a:menu"))
-    for r in rows:
-        await msg.answer(
-            f"<b>{_esc(_nome(r))}</b> · {_esc(_utente(r))} · <code>{r['user_id']}</code>\n"
-            f"bannato: {'si' if r['banned'] else 'no'} · prossima: "
-            f"{_ora(r['next_available']) if r['next_available'] else '-'}",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [kb.open_row(r["user_id"], r["username"])],
-                kb.user_row(r["user_id"], bool(r["banned"])),
-                [InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")],
-                [InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")],
-            ]))
-
+    corpo, azioni = [], []
+    for n, r in enumerate(rows, 1):
+        bannato = bool(r["banned"])
+        corpo.append([str(n), _nome(r), _utente(r), str(r["user_id"]),
+                      "sì" if bannato else "no",
+                      _ora(r["next_available"]) if r["next_available"] else "—"])
+        azioni.append(InlineKeyboardButton(
+            text=f"{n}. {'♻️' if bannato else '🚫'}",
+            callback_data=f"u:{'unban' if bannato else 'ban'}:{r['user_id']}"))
+    tab = _tabella(["#", "NOME", "USERNAME", "ID", "BAN", "PROSSIMA"], corpo,
+                   larghezze=[2, 16, 14, 12, 4, 12])
+    righe_kbd = [azioni[i:i + 5] for i in range(0, len(azioni), 5)]
+    righe_kbd.append([InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")])
+    righe_kbd.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
+    await msg.answer(f"<b>👤 Trovati: {len(rows)}</b>\n\n{tab}",
+                     reply_markup=InlineKeyboardMarkup(inline_keyboard=righe_kbd))
+  
 @admin_router.callback_query(F.data.startswith("u:ban:"))
 async def cb_ban(cb: CallbackQuery):
-    uid = int(cb.data.split(":")[2])
+    pezzi = (cb.data or "").split(":")
+    try:
+        uid = int(pezzi[2])
+    except (IndexError, ValueError):
+        return await cb.answer("Pulsante non valido", show_alert=True)
     await cb.answer("Bannato")
     await db.ensure_user(uid)
     await db.ban(uid, "deciso da admin")
@@ -2910,11 +3000,17 @@ async def cb_ban(cb: CallbackQuery):
                           [InlineKeyboardButton(text="🏠 Menu",
                                                 callback_data="a:menu")]]))
 
+
 @admin_router.callback_query(F.data.startswith("u:unban:"))
 async def cb_unban(cb: CallbackQuery):
-    uid = int(cb.data.split(":")[2])
+    pezzi = (cb.data or "").split(":")
+    try:
+        uid = int(pezzi[2])
+    except (IndexError, ValueError):
+        return await cb.answer("Pulsante non valido", show_alert=True)
     await cb.answer("Sbloccato")
     await db.unban(uid)
+    await db.log(cb.from_user.id, "unban", str(uid))
     await cb.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(
         inline_keyboard=[[kb.open_row(uid)], kb.user_row(uid, False),
                           [InlineKeyboardButton(text="🏠 Menu",
@@ -3034,32 +3130,30 @@ async def _show_admins(cb):
     nomi = await db.list_admin_names()
     proprietari = sorted(config.SUPER_ADMINS)
     altri = [r for r in righe if r["user_id"] not in config.SUPER_ADMINS]
-    tastiera = []
+    corpo, azioni = [], []
     for uid in proprietari:
-        tastiera.append([
-            InlineKeyboardButton(text=f"👑 {uid}", url=f"tg://user?id={uid}"),
-            InlineKeyboardButton(text="proprietario", callback_data="a:noop"),
-        ])
+        corpo.append(["👑", str(uid), "proprietario", "—"])
+        azioni.append(InlineKeyboardButton(text=f"👑 {uid}",
+                                           url=f"tg://user?id={uid}"))
     for r in altri:
-        nome = (_pulisci_user(r["username"]) or "no username")[:9]
-        tastiera.append([
-            InlineKeyboardButton(text=f"🛡 {nome} · {r['user_id']}",
-                                 url=_link(r["user_id"], r["username"])),
-            InlineKeyboardButton(text="Rimuovi",
-                                 callback_data=f"a:rmadmin:{r['user_id']}"),
-        ])
+        nome = _pulisci_user(r["username"]) or "no username"
+        corpo.append(["🛡", str(r["user_id"]), nome, "admin"])
+        azioni.append(InlineKeyboardButton(
+            text=f"🗑 {nome[:10]}", callback_data=f"a:rmadmin:{r['user_id']}"))
     for r in nomi:
-        nome = _pulisci_user(r["username"])[:18]
-        tastiera.append([
-            InlineKeyboardButton(text=f"🛡 @{nome}", url=f"https://t.me/{nome}"),
-            InlineKeyboardButton(text="Rimuovi",
-                                 callback_data=f"a:rmname:{nome}"),
-        ])
-    tastiera.append([InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")])
-    tastiera.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
-    await _mostra(cb, f"👑 Proprietario: {len(proprietari)} · "
-                      f"🛡 Admin: {len(altri) + len(nomi)}",
-                  InlineKeyboardMarkup(inline_keyboard=tastiera))
+        nome = _pulisci_user(r["username"])
+        corpo.append(["🛡", "—", f"@{nome}", "solo nome"])
+        azioni.append(InlineKeyboardButton(
+            text=f"🗑 @{nome[:10]}", callback_data=f"a:rmname:{nome}"))
+    tab = _tabella(["", "ID", "NOME", "TIPO"], corpo, larghezze=[2, 13, 18, 11])
+    righe_kbd = [azioni[i:i + 4] for i in range(0, len(azioni), 4)]
+    righe_kbd.append([InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")])
+    righe_kbd.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
+    testa = (f"<b>🛡 Amministratori</b>\n"
+             f"👑 Proprietario: {len(proprietari)} · 🛡 Admin: {len(altri) + len(nomi)}\n"
+             f"Il cestino rimuove. Chi è «solo nome» non ha ancora scritto al bot.")
+    await _mostra(cb, f"{testa}\n\n{tab}",
+                  InlineKeyboardMarkup(inline_keyboard=righe_kbd))
 
 @admin_router.callback_query(F.data == "a:alladmins")
 async def cb_alladmins(cb: CallbackQuery):
@@ -3068,11 +3162,27 @@ async def cb_alladmins(cb: CallbackQuery):
 
 @admin_router.callback_query(F.data.startswith("a:rmadmin:"))
 async def cb_rmadmin(cb: CallbackQuery):
-    uid = int(cb.data.split(":")[2])
+    pezzi = (cb.data or "").split(":")
+    try:
+        uid = int(pezzi[2])
+    except (IndexError, ValueError):
+        return await cb.answer("Pulsante non valido", show_alert=True)
     await cb.answer("Rimosso")
     await db.del_admin(uid)
     await db.clear_anon_by_user(uid)
     await db.log(cb.from_user.id, "admin_del", str(uid))
+    await _show_admins(cb)
+
+
+@admin_router.callback_query(F.data.startswith("a:rmname:"))
+async def cb_rmname(cb: CallbackQuery):
+    pezzi = (cb.data or "").split(":", 2)
+    if len(pezzi) < 3 or not pezzi[2]:
+        return await cb.answer("Pulsante non valido", show_alert=True)
+    nome = pezzi[2]
+    await cb.answer("Rimosso")
+    await db.del_admin_name(nome)
+    await db.log(cb.from_user.id, "admin_del_name", nome)
     await _show_admins(cb)
 
 @admin_router.callback_query(F.data.startswith("a:rmname:"))
