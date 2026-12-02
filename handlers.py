@@ -2876,7 +2876,9 @@ async def _hist(target, filtro="all", page=0, edit=False):
         ])
         kbd_righe.append([InlineKeyboardButton(text="🖐 Ringraziamenti",
                                                callback_data="a:man")])
-        kbd_righe.append([InlineKeyboardButton(text="⬅️ Menu",
+        kbd_righe.append([InlineKeyboardButton(text="⬅️ Indietro",
+                                               callback_data="a:menu")])
+        kbd_righe.append([InlineKeyboardButton(text="🏠 Menu",
                                                callback_data="a:menu")])
         testa = (f"<b>📤 Assegnazioni</b> · filtro <b>{FILTRI_NOMI[filtro]}</b> · "
                  f"{quanti} voci · pagina {page + 1}/{pagine}\n"
