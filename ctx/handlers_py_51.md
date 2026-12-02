@@ -1,6 +1,14 @@
 # handlers.py — parte 51/56
 
 ```
+        fatto = True
+    if not fatto:
+        return await _need_target(msg)
+    await db.log(msg.from_user.id, "admin_del", str(uid or nome))
+    await msg.answer(f"{uid or '@' + nome} non è più amministratore.",
+                     reply_markup=await kb.admin_menu())
+
+@admin_router.message(Command("admin_add"))
 async def admin_add(msg: Message, state: FSMContext):
     await state.clear()
     p = msg.text.split(maxsplit=1)
@@ -53,12 +61,4 @@ async def _show_admins(cb):
     tastiera.append([InlineKeyboardButton(text="⬅️ Indietro", callback_data="a:menu")])
     tastiera.append([InlineKeyboardButton(text="🏠 Menu", callback_data="a:menu")])
     await _mostra(cb, f"👑 Proprietario: {len(proprietari)} · "
-                      f"🛡 Admin: {len(altri) + len(nomi)}",
-                  InlineKeyboardMarkup(inline_keyboard=tastiera))
-
-@admin_router.callback_query(F.data == "a:alladmins")
-async def cb_alladmins(cb: CallbackQuery):
-    await cb.answer()
-    await _show_admins(cb)
-
 ```

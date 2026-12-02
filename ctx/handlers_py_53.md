@@ -1,6 +1,14 @@
 # handlers.py — parte 53/56
 
 ```
+    await state.update_data(action="setgroup")
+    await msg.answer("Mandami l'ID del gruppo (inizia con -100). In alternativa scrivi "
+                     "/setgroup dentro il gruppo." + HINT, reply_markup=kb.nav("a:set"))
+
+@admin_router.message(Command("setlink"))
+async def setlink_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
     if len(p) > 1:
         await db.set_setting("group_link", p[1].strip())
         return await msg.answer("Link salvato.", reply_markup=await kb.admin_menu())
@@ -53,12 +61,4 @@ async def s_gonly(cb: CallbackQuery):
 async def s_toggle(cb: CallbackQuery):
     cur = await db.get_int("enabled")
     await db.set_setting("enabled", "0" if cur else "1")
-    await cb.answer("Bot spento" if cur else "Bot attivo")
-    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
-
-@admin_router.callback_query(F.data == "s:cool")
-async def s_cool(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    attuale = await db.get_int("cooldown_days")
-    await state.set_state(Ask.wait)
 ```

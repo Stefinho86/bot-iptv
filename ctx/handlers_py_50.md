@@ -1,6 +1,14 @@
 # handlers.py — parte 50/56
 
 ```
+@admin_router.message(Command("unban"))
+async def unban_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    p = msg.text.split(maxsplit=1)
+    if len(p) > 1:
+        uid = await resolve_uid(msg.bot, p[1])
+        if not uid:
+            return await _need_target(msg)
         await db.unban(uid)
         return await msg.answer(f"Utente {uid} sbloccato.",
                                 reply_markup=await kb.admin_menu())
@@ -53,12 +61,4 @@ async def _del_by(msg, raw):
         fatto = True
     if nome and " " not in nome:
         await db.del_admin_name(nome)
-        fatto = True
-    if not fatto:
-        return await _need_target(msg)
-    await db.log(msg.from_user.id, "admin_del", str(uid or nome))
-    await msg.answer(f"{uid or '@' + nome} non è più amministratore.",
-                     reply_markup=await kb.admin_menu())
-
-@admin_router.message(Command("admin_add"))
 ```

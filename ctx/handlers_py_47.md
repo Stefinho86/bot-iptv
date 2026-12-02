@@ -44,6 +44,14 @@ async def cb_del_selected(cb: CallbackQuery):
     await _edit(cb.message, f"🗑 Eliminate {fatte} liste.\n\nPannello:",
                 await kb.admin_menu())
 
+FILTRI_NOMI = {
+    "all": "📚 Tutte",
+    "attesa": "⏳ In attesa",
+    "ok": "✅ Ringraziate",
+    "ko": "❌ Non ringraziate",
+    "rev": "↩️ Revocate",
+}
+
 @admin_router.message(Command("assegnazioni"))
 async def hist_cmd(msg: Message, state: FSMContext):
     await state.clear()
@@ -53,12 +61,4 @@ async def hist_cmd(msg: Message, state: FSMContext):
 
 
 @admin_router.callback_query(F.data == "a:hist")
-async def cb_hist(cb: CallbackQuery):
-    await cb.answer()
-    await _hist(cb.message, edit=True)
-
-
-@admin_router.callback_query(F.data.startswith("a:hist:"))
-async def cb_hist_page(cb: CallbackQuery):
-    pezzi = (cb.data or "").split(":")
 ```

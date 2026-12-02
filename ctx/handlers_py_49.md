@@ -1,6 +1,14 @@
 # handlers.py — parte 49/56
 
 ```
+    await msg.answer("Chi vuoi cercare? Mandami ID o @username." + HINT,
+                     reply_markup=kb.nav("a:menu"))
+
+async def _show_users(msg, q):
+    rows = await db.find_users(q)
+    if not rows:
+        return await msg.answer("Nessun utente trovato.",
+                                reply_markup=kb.nav("a:menu"))
     for r in rows:
         await msg.answer(
             f"<b>{_esc(_nome(r))}</b> · {_esc(_utente(r))} · <code>{r['user_id']}</code>\n"
@@ -53,12 +61,4 @@ async def ban_cmd(msg: Message, state: FSMContext):
     await msg.answer("Chi vuoi bannare? Mandami ID, @username o inoltra un suo messaggio."
                      + HINT, reply_markup=kb.nav("a:menu"))
 
-@admin_router.message(Command("unban"))
-async def unban_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
-    if len(p) > 1:
-        uid = await resolve_uid(msg.bot, p[1])
-        if not uid:
-            return await _need_target(msg)
 ```

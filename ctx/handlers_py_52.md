@@ -1,6 +1,14 @@
 # handlers.py — parte 52/56
 
 ```
+                      f"🛡 Admin: {len(altri) + len(nomi)}",
+                  InlineKeyboardMarkup(inline_keyboard=tastiera))
+
+@admin_router.callback_query(F.data == "a:alladmins")
+async def cb_alladmins(cb: CallbackQuery):
+    await cb.answer()
+    await _show_admins(cb)
+
 @admin_router.callback_query(F.data.startswith("a:rmadmin:"))
 async def cb_rmadmin(cb: CallbackQuery):
     uid = int(cb.data.split(":")[2])
@@ -53,12 +61,4 @@ async def setgroup_cmd(msg: Message, state: FSMContext):
                                 f"Ora solo i membri possono usare il bot.",
                                 reply_markup=await kb.admin_menu())
     await state.set_state(Ask.wait)
-    await state.update_data(action="setgroup")
-    await msg.answer("Mandami l'ID del gruppo (inizia con -100). In alternativa scrivi "
-                     "/setgroup dentro il gruppo." + HINT, reply_markup=kb.nav("a:set"))
-
-@admin_router.message(Command("setlink"))
-async def setlink_cmd(msg: Message, state: FSMContext):
-    await state.clear()
-    p = msg.text.split(maxsplit=1)
 ```

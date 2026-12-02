@@ -1,6 +1,14 @@
 # handlers.py — parte 48/56
 
 ```
+async def cb_hist(cb: CallbackQuery):
+    await cb.answer()
+    await _hist(cb.message, edit=True)
+
+
+@admin_router.callback_query(F.data.startswith("a:hist:"))
+async def cb_hist_page(cb: CallbackQuery):
+    pezzi = (cb.data or "").split(":")
     filtro, pagina = "all", 0
     if len(pezzi) > 2:
         if pezzi[2] in FILTRI_NOMI:
@@ -53,12 +61,4 @@ async def users_cmd(msg: Message, state: FSMContext):
         return await _show_users(msg, p[1])
     await state.set_state(Ask.wait)
     await state.update_data(action="utenti")
-    await msg.answer("Chi vuoi cercare? Mandami ID o @username." + HINT,
-                     reply_markup=kb.nav("a:menu"))
-
-async def _show_users(msg, q):
-    rows = await db.find_users(q)
-    if not rows:
-        return await msg.answer("Nessun utente trovato.",
-                                reply_markup=kb.nav("a:menu"))
 ```

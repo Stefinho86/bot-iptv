@@ -1,6 +1,14 @@
 # handlers.py — parte 54/56
 
 ```
+    await cb.answer("Bot spento" if cur else "Bot attivo")
+    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
+
+@admin_router.callback_query(F.data == "s:cool")
+async def s_cool(cb: CallbackQuery, state: FSMContext):
+    await cb.answer()
+    attuale = await db.get_int("cooldown_days")
+    await state.set_state(Ask.wait)
     await state.update_data(action="cooldown")
     await _edit(cb.message, f"L'attesa è impostata a <b>{attuale} giorni</b>.\n\n"
                             f"Da quanti giorni la vuoi?" + HINT, kb.nav("a:set"))
@@ -53,12 +61,4 @@ async def freeform(msg: Message, state: FSMContext):
         await _ask_confirm(msg, state, item)
 
 # ==================== RISPOSTE AI PROMPT ====================
-@admin_router.message(Ask.wait, F.text | F.photo)
-async def ask_input(msg: Message, state: FSMContext):
-    action = (await state.get_data()).get("action")
-    raw = msg.text or msg.caption or ""
-
-    if action == "cooldown":
-        if not raw.strip().isdigit():
-            return await msg.answer("Serve un numero. Riprova o scrivi /annulla.",
 ```

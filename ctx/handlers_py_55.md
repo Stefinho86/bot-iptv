@@ -1,6 +1,14 @@
 # handlers.py — parte 55/56
 
 ```
+@admin_router.message(Ask.wait, F.text | F.photo)
+async def ask_input(msg: Message, state: FSMContext):
+    action = (await state.get_data()).get("action")
+    raw = msg.text or msg.caption or ""
+
+    if action == "cooldown":
+        if not raw.strip().isdigit():
+            return await msg.answer("Serve un numero. Riprova o scrivi /annulla.",
                                     reply_markup=kb.nav("a:set"))
         await db.set_setting("cooldown_days", raw.strip())
         await state.clear()
@@ -53,12 +61,4 @@
         testo = f"Utente {uid} bannato."
     elif action == "unban":
         await db.unban(uid)
-        testo = f"Utente {uid} sbloccato."
-    elif action == "reset":
-        await db.clear_next(uid)
-        testo = f"Attesa azzerata per {uid}."
-    else:
-        await state.clear()
-        return await msg.answer("Azione sconosciuta, riprova.",
-                                reply_markup=await kb.admin_menu())
 ```

@@ -1,6 +1,14 @@
 # handlers.py — parte 56/56
 
 ```
+        testo = f"Utente {uid} sbloccato."
+    elif action == "reset":
+        await db.clear_next(uid)
+        testo = f"Attesa azzerata per {uid}."
+    else:
+        await state.clear()
+        return await msg.answer("Azione sconosciuta, riprova.",
+                                reply_markup=await kb.admin_menu())
 
     await state.clear()
     await msg.answer(testo, reply_markup=await kb.admin_menu())
