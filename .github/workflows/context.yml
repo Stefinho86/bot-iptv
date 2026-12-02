@@ -1,0 +1,29 @@
+name: context
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["CONTEXT.md"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Concatena i sorgenti
+        run: |
+          echo "# Contesto bot-iptv" > CONTEXT.md
+          echo "Commit: ${{ github.sha }}" >> CONTEXT.md
+          for f in bot.py config.py db.py handlers.py orario.py classificatore.py utils.py services.py requirements.txt Dockerfile; do
+            [ -f "$f" ] || continue
+            printf '\n\n## %s\n\n```\n' "\$f" >> CONTEXT.md
+            cat "\$f" >> CONTEXT.md
+            printf '```\n' >> CONTEXT.md
+          done
+      - name: Commit
+        run: |
+          git config user.name context-bot
+          git config user.email bot@local
+          git add CONTEXT.md
+          git commit -m "aggiorna CONTEXT.md" || exit 0
+          git push
