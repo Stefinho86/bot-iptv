@@ -2,7 +2,7 @@ name: context
 on:
   push:
     branches: [main]
-    paths-ignore: ["CONTEXT.md"]
+    paths-ignore: ["ctx/**"]
   workflow_dispatch:
 jobs:
   build:
@@ -11,27 +11,40 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - name: Concatena i sorgenti
+      - name: Spezza i sorgenti
         run: |
           python3 - <<'PY'
-          import os
+          import os, shutil
           from pathlib import Path
-          files = ["bot.py", "config.py", "db.py", "handlers.py", "orario.py",
-                   "classificatore.py", "utils.py", "services.py",
-                   "requirements.txt", "Dockerfile"]
-          out = ["# Contesto bot-iptv", f"Commit: {os.environ.get('GITHUB_SHA', '?')}"]
-          for n in files:
-              p = Path(n)
+          src = ["bot.py", "config.py", "db.py", "handlers.py", "orario.py",
+                 "classificatore.py", "utils.py", "services.py",
+                 "requirements.txt", "Dockerfile"]
+          out = Path("ctx")
+          if out.exists():
+              shutil.rmtree(out)
+          out.mkdir()
+          idx = [f"Commit: {os.environ.get('GITHUB_SHA','?')}", ""]
+          n = 0
+          for f in src:
+              p = Path(f)
               if not p.is_file():
                   continue
-              out += ["", f"## {n}", "", "```", p.read_text(encoding="utf-8"), "```"]
-          Path("CONTEXT.md").write_text("\n".join(out), encoding="utf-8")
-          print(f"scritti {len(out)} blocchi")
+              righe = p.read_text(encoding="utf-8").splitlines()
+              parti = [righe[i:i+350] for i in range(0, len(righe), 350)] or [[]]
+              for k, blocco in enumerate(parti, 1):
+                  nome = f"{f.replace('.', '_')}_{k}.md"
+                  (out / nome).write_text(
+                      f"# {f} — parte {k}/{len(parti)}\n\n```\n" + "\n".join(blocco) + "\n```\n",
+                      encoding="utf-8")
+                  idx.append(f"- {nome} ({f} righe {350*(k-1)+1}-{350*k})")
+                  n += 1
+          (out / "INDEX.md").write_text("\n".join(idx), encoding="utf-8")
+          print(f"scritti {n} file")
           PY
       - name: Commit
         run: |
           git config user.name context-bot
           git config user.email bot@local
-          git add CONTEXT.md
-          git commit -m "aggiorna CONTEXT.md" || exit 0
+          git add ctx
+          git commit -m "aggiorna contesto" || exit 0
           git push origin HEAD:main
