@@ -1,4 +1,4 @@
-Commit: 5384f4da9166cf9e8d83b6ebc1dfab2d788d959f
+Commit: 2eff416afe7002f9bba07f33eace88b76cd5f519
 
 - bot_py_1.md (bot.py righe 1-60)
 - bot_py_2.md (bot.py righe 61-120)
