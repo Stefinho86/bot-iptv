@@ -1,126 +1,166 @@
+"""Fascia oraria di silenzio.
+
+Nella finestra impostata il bot non scrive nel gruppo, perché lì i messaggi
+vengono cancellati dal bot di sicurezza. I ringraziamenti però vengono letti e
+registrati lo stesso: la conferma parte in privato.
+"""
+
 import datetime as dt
 import re
-
 from zoneinfo import ZoneInfo
 
-from aiogram.types import InlineKeyboardMarkup as K, InlineKeyboardButton as B
+from aiogram.types import InlineKeyboardButton as B
+from aiogram.types import InlineKeyboardMarkup as K
 
 import db
 
 ROMA = ZoneInfo("Europe/Rome")
-ORARIO_RE = re.compile(r"^([01]?\d|2[0-3])[:.,]?([0-5]\d)$")
+ORA_RE = re.compile(r"^\s*(\d{1,2})(?:[:.,](\d{2}))?\s*$")
 
 SCOPES = [
-    ("gruppo", "Nel gruppo", [
-        ("sil_g_liste", "Rispondere alle richieste di lista"),
-        ("sil_g_ringraziamenti", "Registrare i ringraziamenti"),
-        ("sil_g_conferme", "Conferme brevi (saluti, grazie)"),
-        ("sil_g_barzellette", "Barzellette sul tag"),
-    ]),
-    ("privato", "In privato con il bot", [
-        ("sil_p_libere", "L'utente può scrivere al bot"),
-        ("sil_p_liste", "Consegnare liste in privato"),
-        ("sil_p_conferme", "Conferme in privato"),
-    ]),
-    ("notifiche", "Notifiche automatiche", [
-        ("sil_n_avvisi", "Solleciti e avvisi"),
-        ("sil_n_punizioni", "Avvisi di punizione"),
-    ]),
+    ("sil_g_ringraziamenti", "Ringraziamenti nel gruppo"),
+    ("sil_g_liste", "Liste richieste nel gruppo"),
+    ("sil_g_barzellette", "Barzellette sul tag"),
+    ("sil_g_conferme", "Conferme nel gruppo"),
+    ("sil_p_libere", "Consegna liste in privato"),
+    ("sil_p_liste", "Risposte alle richieste in privato"),
+    ("sil_p_conferme", "Conferme in privato"),
+    ("sil_n_avvisi", "Avvisi di ringraziamento mancante"),
+    ("sil_n_punizioni", "Punizioni automatiche"),
 ]
+CHIAVI = [k for k, _ in SCOPES]
 
-CHIAVI = [k for _s, _t, voci in SCOPES for k, _e in voci]
 
-
-def normalizza(valore):
-    m = ORARIO_RE.match((valore or "").strip())
+def _minuti(testo):
+    m = ORA_RE.match(testo or "")
     if not m:
         return None
-    return f"{int(m.group(1)):02d}:{int(m.group(2)):02d}"
+    h = int(m.group(1))
+    mi = int(m.group(2) or 0)
+    if h > 23 or mi > 59:
+        return None
+    return h * 60 + mi
 
 
-def _minuti(ora):
-    h, m = ora.split(":")
-    return int(h) * 60 + int(m)
+def hhmm(minuti):
+    minuti %= 1440
+    return f"{minuti // 60:02d}:{minuti % 60:02d}"
 
 
-def _valida(da, a):
-    if da == a:
-        return "Inizio e fine coincidono: la fascia non si applica."
-    return ""
+def normalizza(testo):
+    m = _minuti(testo)
+    return hhmm(m) if m is not None else None
 
 
 async def impostazioni():
-    acceso = await db.get_int("silenzio_on")
+    acceso = await db.get_int("silenzio_on") == 1
     da = normalizza(await db.get_setting("silenzio_da")) or "00:00"
     a = normalizza(await db.get_setting("silenzio_a")) or "07:00"
     return acceso, da, a
 
 
-async def attiva():
-    if await db.get_int("silenzio_on") == 0:
+def _in_finestra(quando, da, a):
+    d, f = _minuti(da), _minuti(a)
+    if d is None or f is None:
         return False
-    _acceso, da, a = await impostazioni()
+    locale = quando.astimezone(ROMA)
+    m = locale.hour * 60 + locale.minute
+    if d == f:
+        return True
+    if d < f:
+        return d <= m < f
+    return m >= d or m < f
+
+
+async def attiva(quando=None):
+    acceso, da, a = await impostazioni()
+    if not acceso:
+        return False
     if _valida(da, a):
         return False
-    ora = dt.datetime.now(ROMA).strftime("%H:%M")
-    if _minuti(da) <= _minuti(a):
-        return _minuti(da) <= _minuti(ora) < _minuti(a)
-    return _minuti(ora) >= _minuti(da) or _minuti(ora) < _minuti(a)
+    return _in_finestra(quando or dt.datetime.now(dt.timezone.utc), da, a)
 
 
 async def consenti(chiave):
+    """True se l'azione è ammessa in questo momento."""
     if not await attiva():
         return True
     return await db.get_int(chiave) == 1
 
 
 def stato_breve(acceso, da, a):
+    return f"ATTIVA {da}→{a}" if acceso else "SPENTA"
+
+
+def _stato_esteso(acceso, da, a, adesso):
     if not acceso:
-        return "🔴 Fascia spenta"
-    return f"🟢 Fascia {da}–{a}"
+        return "⚪ Spenta — il bot risponde a qualsiasi ora."
+    if _in_finestra(adesso, da, a):
+        return f"🔴 IN CORSO ADESSO, fino alle {a}."
+    return f"🟢 Impostata {da}–{a}, fuori orario."
+
+
+async def kb():
+    acceso, da, a = await impostazioni()
+    adesso = dt.datetime.now(dt.timezone.utc)
+    if not acceso:
+        etichetta = "🔴 Fascia SPENTA — tocca per accendere"
+    elif _in_finestra(adesso, da, a):
+        etichetta = f"🔴 IN CORSO fino alle {a} — tocca per spegnere"
+    else:
+        etichetta = f"🟢 Fascia attiva {da}–{a} — tocca per spegnere"
+    righe = [
+        [B(text=etichetta, callback_data="o:toggle")],
+        [B(text=f"🕐 Inizio: {da}", callback_data="o:da"),
+         B(text=f"🕘 Fine: {a}", callback_data="o:a")],
+    ]
+    for chiave, etichetta_voce in SCOPES:
+        si = await db.get_int(chiave) == 1
+        righe.append([B(text=f"{'🟢' if si else '🔴'} {etichetta_voce}",
+                        callback_data=f"o:f:{chiave}")])
+    righe.append([B(text="⬅️ Indietro", callback_data="a:set")])
+    righe.append([B(text="🏠 Menu", callback_data="a:menu")])
+    return K(inline_keyboard=righe)
 
 
 async def testo():
     acceso, da, a = await impostazioni()
-    avviso = _valida(da, a)
-    righe = ["<b>🌙 Fascia silenzio</b>", ""]
-    if acceso:
-        righe.append(f"Stato: <b>🟢 ATTIVA</b> — dalle <b>{da}</b> alle <b>{a}</b> (ora di Roma)")
-    else:
-        righe.append(f"Stato: <b>🔴 SPENTA</b> — orario memorizzato {da}–{a}")
-    if avviso:
-        righe.append(f"⚠️ {avviso}")
-    righe += [
+    adesso = dt.datetime.now(dt.timezone.utc)
+    ora = adesso.astimezone(ROMA).strftime("%H:%M")
+    stato = _stato_esteso(acceso, da, a, adesso)
+    return "\n".join([
+        "<b>🌙 Fascia silenzio</b>",
         "",
-        "Nel gruppo il bot <b>non consegna mai le liste</b>: chi chiede riceve la barzelletta "
-        "e il pulsante per la chat privata. Le consegne avvengono solo in privato, quindi "
-        "queste voci riguardano solo il comportamento durante la fascia.",
+        f"{stato} Ora di Roma: <b>{ora}</b>.",
         "",
-        "<b>Cosa resta acceso durante la fascia</b>",
-        "Tocca una voce: verde = attivo, rosso = bloccato. Le voci fuori fascia non "
-        "cambiano niente, il bot lavora normalmente.",
-    ]
-    for _s, titolo, voci in SCOPES:
-        righe.append("")
-        righe.append(f"<b>{titolo}</b>")
-        for chiave, etichetta in voci:
-            on = await db.get_int(chiave) == 1
-            righe.append(f"{'🟢' if on else '🔴'} {etichetta}")
-    return "\n".join(righe)
+        "Dentro la finestra il bot non scrive nel gruppo, perché lì i messaggi",
+        "vengono cancellati dal bot di sicurezza.",
+        "",
+        "<b>Cosa resta sempre attivo</b>",
+        "• i ringraziamenti vengono letti e registrati;",
+        "• la conferma parte in privato;",
+        "• chi chiede una lista riceve tutto in privato.",
+        "",
+        "Le voci qui sotto decidono cosa passa <b>durante</b> la fascia:",
+        "🟢 ammesso · 🔴 bloccato.",
+        "",
+        f"Finestra: <code>{da}</code> → <code>{a}</code> (ora di Roma)",
+    ])
 
 
-async def kb(acceso, da, a):
-    righe = [
-        [B(text=(f"🟢 Fascia ATTIVA {da}–{a}" if acceso else "🔴 Fascia SPENTA"),
-           callback_data="o:toggle")],
-        [B(text=f"🕛 Inizio: {da}", callback_data="o:da"),
-         B(text=f"🕖 Fine: {a}", callback_data="o:a")],
-    ]
-    for _s, titolo, voci in SCOPES:
-        for chiave, etichetta in voci:
-            on = await db.get_int(chiave) == 1
-            righe.append([B(text=f"{'🟢' if on else '🔴'} {etichetta}",
-                            callback_data=f"o:f:{chiave}")])
-    righe.append([B(text="⬅️ Indietro", callback_data="a:set")])
-    righe.append([B(text="🏠 Menu", callback_data="a:menu")])
-    return K(inline_keyboard=righe)
+def _valida(da, a):
+    d, f = _minuti(da), _minuti(a)
+    if d is None or f is None:
+        return "Orario non valido, usa HH:MM."
+    if d == f:
+        return "Inizio e fine uguali: la fascia coprirebbe l'intera giornata."
+    return ""
+
+
+async def salva(da, a):
+    errore = _valida(da, a)
+    if errore:
+        return errore
+    await db.set_setting("silenzio_da", da)
+    await db.set_setting("silenzio_a", a)
+    return ""
