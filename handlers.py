@@ -1159,50 +1159,22 @@ async def cb_get(cb: CallbackQuery, bot: Bot):
 
 @user_router.message(Ringrazia())
 async def thanks(msg: Message, bot: Bot):
-    if await _silenzio_totale():
+    if await db.get_int("enabled") == 0:
         return
     row = await db.ultima_non_ringraziata(msg.from_user.id)
     if not row:
-        return
-    dorme = await orario.attiva()
-    if dorme and not await orario.consenti("sil_g_ringraziamenti"):
         return
     aid = await db.mark_thanked(msg.from_user.id)
     if not aid:
         return
     await db.log(msg.from_user.id, "thanks", f"lista {row['list_id']}")
-    nome = msg.from_user.first_name or "utente"
-    testo = _fmt(await db.get_setting("ph_ok"),
-                 name=_esc(nome), bot=await _bot_tag(bot))
-    if dorme:
-        if not await orario.consenti("sil_p_conferme"):
-            return
-        try:
-            await bot.send_message(msg.from_user.id, testo,
-                                   link_preview_options=NO_PREVIEW)
-        except Exception:
-            pass
+    if not await orario.consenti("sil_g_ringraziamenti"):
         return
-    try:
-        await msg.reply(testo, link_preview_options=NO_PREVIEW)
-    except Exception:
-        pass
-
-async def _avvio_consegna(msg: Message, user, bot: Bot, adm: bool):
-    """Unico ingresso alle consegne. In privato applica le regole della fascia."""
-    if msg.chat.type != "private":
-        return await _vai_privato(msg, bot)
-    if await _silenzio_totale() and not adm:
-        return await msg.answer("🔕 Silenzio totale. Riprova più tardi.")
-    if adm:
-        return await deliver(msg, user, bot, adm)
-    if await orario.attiva():
-        _acceso, _da, a = await orario.impostazioni()
-        if not await orario.consenti("sil_p_libere"):
-            return await msg.answer(f"🌙 Fascia silenzio fino alle {a}. Riprova dopo.")
-        if not await orario.consenti("sil_p_liste"):
-            return await msg.answer(f"🌙 Fascia silenzio fino alle {a}: consegne sospese.")
-    return await deliver(msg, user, bot, adm)
+    if not await orario.consenti("sil_p_conferme"):
+        return
+    nome = msg.from_user.first_name or "utente"
+    testo = _fmt(await db.get_setting("ph_ok"), name=_esc(nome), bot=await _bot_tag(bot))
+    await _rispondi(msg, testo)
 
 @user_router.message(Command("lista"))
 async def cmd_lista(msg: Message, bot: Bot):
@@ -1273,22 +1245,24 @@ async def mention_any(msg: Message, bot: Bot):
 async def _controlla_ringraziamento(bot, uid, aid, minuti, nome, username):
     try:
         await asyncio.sleep(max(1, minuti) * 60)
+        if not await orario.consenti("sil_n_punizioni"):
+            while await orario.attiva():
+                await asyncio.sleep(60)
         row = await db.get_assignment(aid)
         if not row or row["thanked_at"] or row["revoked"]:
             return
         await db.log(uid, "thanks_miss", f"lista {row['list_id']}")
-        await _avvisa_punizione(bot, uid, row, minuti, nome, username)
         if not await orario.consenti("sil_n_avvisi"):
+            await db.log(uid, "pun_saltata", f"lista {row['list_id']}")
             return
-        frase = _fmt(await db.get_setting("ph_ko"),
-                     name=_esc(nome), bot=await _bot_tag(bot))
+        await _avvisa_punizione(bot, uid, row, minuti, nome, username)
+        frase = _fmt(await db.get_setting("ph_ko"), name=_esc(nome), bot=await _bot_tag(bot))
         try:
             await bot.send_message(uid, frase, link_preview_options=NO_PREVIEW)
         except Exception:
             pass
     except Exception as e:
         print(f"controlla_ringraziamento: {type(e).__name__}: {e}")
-
 async def _avvisa_punizione(bot, uid, row, minuti, nome, username):
     """Nessun comando a bot esterni: avviso nel gruppo + privato a tutti gli admin."""
     if not await orario.consenti("sil_n_punizioni"):
