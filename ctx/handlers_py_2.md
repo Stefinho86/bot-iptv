@@ -1,354 +1,154 @@
-# handlers.py — parte 2/10
+# handlers.py — parte 2/23
 
 ```
-        if "not modified" in str(e).lower():
-            return True
-        try:
-            await target.answer(testo, reply_markup=kbd,
-                                link_preview_options=NO_PREVIEW)
-            return True
-        except Exception:
-            return False
+    joke_testo = State()
+    joke_api = State()
+    sil_da = State()
+    sil_a = State()
 
-async def _mostra(cb, testo, kbd=None):
-    errore = None
+class Ask(StatesGroup):
+    wait = State()
+
+# ==================== AIUTI ====================
+def _ora(valore, fmt="%d/%m/%Y %H:%M"):
     try:
-        await cb.message.edit_text(testo, reply_markup=kbd,
-                                   link_preview_options=NO_PREVIEW)
-        return True
-    except Exception as e:
-        errore = e
-        if "not modified" in str(e).lower():
-            return True
-    try:
-        await cb.message.answer(testo, reply_markup=kbd,
-                                link_preview_options=NO_PREVIEW)
-        return True
-    except Exception as e:
-        errore = e
-    try:
-        await cb.answer(f"{type(errore).__name__}: {errore}"[:195], show_alert=True)
+        return valore.astimezone(ROMA).strftime(fmt)
     except Exception:
-        pass
-    return False
+        return "-"
 
-async def _pubblica(msg, testo, kbd_url, kbd_senza_url, edit=True):
-    """Modifica con URL, poi modifica senza URL, poi nuovo messaggio.
-    None se mostrata, NONMOD se identica, altrimenti l'eccezione."""
-    if edit:
-        try:
-            await msg.edit_text(testo, reply_markup=kbd_url,
-                                link_preview_options=NO_PREVIEW)
-            return None
-        except Exception as e:
-            if "not modified" in str(e).lower():
-                return NONMOD
-        try:
-            await msg.edit_text(testo, reply_markup=kbd_senza_url,
-                                link_preview_options=NO_PREVIEW)
-            return None
-        except Exception:
-            pass
-    try:
-        await msg.answer(testo, reply_markup=kbd_senza_url,
-                         link_preview_options=NO_PREVIEW)
-        return None
-    except Exception as e:
-        return e
+def _fmt(testo, **valori):
+    """Riempie solo i segnaposto conosciuti. Le graffe estranee restano scritte."""
+    def sostituisci(m):
+        chiave = m.group(1)
+        return str(valori[chiave]) if chiave in valori else m.group(0)
+    return SEGNAPOSTO_RE.sub(sostituisci, testo or "")
 
-async def _esito(cb, errore, nota="", ok_testo=""):
-    """Unica risposta al callback: cosi' l'avviso si vede sempre."""
-    if cb is None:
-        return
+def _num(data, idx):
     try:
-        if errore is NONMOD:
-            await cb.answer(nota or "Nessuna modifica", show_alert=True)
-        elif errore is not None:
-            await cb.answer(f"ERRORE: {type(errore).__name__}: {errore}"[:195],
-                            show_alert=True)
-        else:
-            await cb.answer(ok_testo)
-    except Exception as e:
-        print(f"esito: {type(e).__name__}: {e}")
-
-async def _avvisa(cb, e):
-    print(f"PAGINA: {type(e).__name__}: {e}")
-    if cb is None:
-        return
-    try:
-        await cb.answer(f"ERRORE: {type(e).__name__}: {e}"[:195], show_alert=True)
+        return int((data or "").split(":")[idx])
     except Exception:
-        pass
+        return 0
 
-def _forwarded_uid(msg):
-    fo = getattr(msg, "forward_origin", None)
-    if fo is not None:
-        mittente = getattr(fo, "sender_user", None)
-        if mittente:
-            return mittente.id
-        chat = getattr(fo, "sender_chat", None)
-        if chat:
-            return chat.id
-        return None
-    vecchio = getattr(msg, "forward_from", None)
-    return vecchio.id if vecchio else None
+def _human(delta):
+    s = int(delta.total_seconds())
+    d, s = divmod(s, 86400)
+    h, s = divmod(s, 3600)
+    m = s // 60
+    out = []
+    if d:
+        out.append(f"{d}g")
+    if h:
+        out.append(f"{h}h")
+    if m and not d:
+        out.append(f"{m}m")
+    return " ".join(out) or "pochi minuti"
 
-async def resolve_uid(bot, text):
-    text = (text or "").strip()
-    if not text:
-        return None
-    if text.lstrip("-").isdigit():
-        return int(text)
-    name = text.lstrip("@").strip()
-    if not name:
-        return None
-    uid = await db.find_by_username(name)
-    if uid:
-        return uid
-    try:
-        chat = await bot.get_chat("@" + name)
-        return chat.id
-    except Exception:
-        pass
-    righe = await db.find_users(name)
-    if len(righe) == 1:
-        return righe[0]["user_id"]
-    return None
+async def _silenzio_totale():
+    """Silenzio totale: solo gli admin passano, nessuna lista, nessuna risposta."""
+    return await db.get_int("sil_totale") == 1
 
-async def _target(msg, raw=None):
-    uid = _forwarded_uid(msg)
-    if uid:
-        return uid
-    return await resolve_uid(msg.bot, raw if raw is not None else (msg.text or ""))
+async def _quadro(s):
+    acceso, da, a = await orario.impostazioni()
+    fascia = orario.stato_breve(acceso, da, a)
+    bot_on = await db.get_int("enabled")
+    return (f"<b>Pannello admin</b>\n\n"
+            f"📋 Libere: {s['free']} · 📤 Assegnate: {s['assigned']}\n"
+            f"👤 Utenti: {s['users']} · 🛡 Admin: {s['admins']} · 👑 Proprietario: {s['super']}\n"
+            f"🚫 Bannati: {s['banned']}\n"
+            f"{'⚡ Bot attivo' if bot_on else '⛔ Bot spento'} · 🌙 {fascia}\n\n"
+            f"🕐 {_ora(dt.datetime.now(dt.timezone.utc))}")
 
-async def _need_target(msg):
-    await msg.answer("Non riesco a risolvere quel nome. Telegram permette di cercare uno "
-                     "@username solo se il bot quella persona l'ha già incontrata.\n\n"
-                     "Inoltra qui un suo messaggio, oppure mandami il suo ID numerico." + HINT,
-                     reply_markup=kb.nav("a:menu"))
-
-async def _stato_text(msg, bot):
+async def _statistiche_text():
+    s = await db.stats()
     gid = await db.get_group_id()
     gonly = await db.get_int("group_only")
     en = await db.get_int("enabled")
+    cool = await db.get_int("cooldown_days")
+    minuti = await db.get_int("thanks_min")
+    punizione = _esc(await db.get_setting("punizione"))
     acceso, da, a = await orario.impostazioni()
     fascia = orario.stato_breve(acceso, da, a)
-    ora = dt.datetime.now(ROMA).strftime("%H:%M")
-    in_fascia = await orario.attiva()
     totale = await _silenzio_totale()
-    if msg.from_user.id == kb.ANON_ID:
-        who = await db.get_anon_verified(msg.chat.id)
-        tu = f"verificato come <code>{who}</code>" if who else "NON verificato"
-    else:
-        try:
-            m = await bot.get_chat_member(gid, msg.from_user.id) if gid else None
-            tu = f"stato membro: {m.status}" if m else "gruppo non impostato"
-        except Exception as e:
-            tu = f"errore lettura membri: {type(e).__name__}"
-    return (f"Gruppo configurato: <code>{gid}</code>\n"
-            f"Filtro gruppo: {'ON' if gonly else 'OFF (tutti passano)'}\n"
-            f"Bot: {'attivo' if en else 'spento'}\n"
-            f"🌙 {fascia} · ora Roma {ora} · "
-            f"{'DENTRO la fascia' if in_fascia else 'fuori fascia'}\n"
+    return ("<b>📊 Statistiche</b>\n\n"
+            f"📋 Liste libere: <b>{s['free']}</b>\n"
+            f"📤 Liste assegnate: <b>{s['assigned']}</b>\n"
+            f"🗂 Totale liste: <b>{s['free'] + s['assigned']}</b>\n\n"
+            f"👤 Utenti: <b>{s['users']}</b>\n"
+            f"🚫 Bannati: <b>{s['banned']}</b>\n"
+            f"🛡 Admin: <b>{s['admins']}</b> · 👑 Proprietario: <b>{s['super']}</b>\n\n"
+            f"👥 Gruppo: <code>{gid or 'non impostato'}</code>\n"
+            f"🚦 Filtro gruppo: {'ON' if gonly else 'OFF (tutti passano)'}\n"
+            f"⚡ Bot: {'ATTIVO' if en else 'SPENTO'}\n"
+            f"🌙 Fascia: {fascia}\n"
             f"🔕 Silenzio totale: {'ON' if totale else 'OFF'}\n"
-            f"Tu: {tu}\n"
-            f"Ora server: {_ora(dt.datetime.now(dt.timezone.utc))} (Europe/Rome)")
+            f"⏳ Attesa: {cool} giorni · ⏱ Ringraziamento: {minuti} min\n"
+            f"⚖️ Punizione: {punizione}\n\n"
+            f"🕐 {_ora(dt.datetime.now(dt.timezone.utc))}")
 
-def _blocchi(testo):
-    fuori, corrente = [], []
-    for riga in (testo or "").splitlines():
-        if riga.strip():
-            corrente.append(riga.strip())
-        elif corrente:
-            fuori.append(corrente)
-            corrente = []
-    if corrente:
-        fuori.append(corrente)
-    return fuori
+def _comandi_text():
+    return ("<b>📖 Comandi</b>\n\n"
+            "<b>👤 Utente</b>\n"
+            "/start-avvia il bot e mostra il benvenuto\n"
+            "/lista-ricevi una lista IPTV (nel gruppo risponde con la barzelletta)\n"
+            "/mio-la tua lista attuale e lo stato del ringraziamento\n"
+            "/ping-verifica che il bot risponda (chat id e tipo chat)\n\n"
+            "<b>🎬 Liste</b>\n"
+            "/aggiungi-inserisci una lista (M3U, Xtream, Stalker, foto o txt)\n"
+            "/liberi-liste non assegnate\n"
+            "/assegnazioni-storico consegne con i ringraziamenti\n"
+            "/revoca-ritira un'assegnazione\n"
+            "/esporta-esporta le liste libere in JSON\n"
+            "/log-scarica il file di log attività\n\n"
+            "<b>👥 Utenti</b>\n"
+            "/utenti-cerca un utente\n"
+            "/elenco-elenco utenti a pagine\n"
+            "/bannati-elenco utenti bannati\n"
+            "/ban-blocca un utente\n"
+            "/unban-sblocca un utente\n"
+            "/reset-azzera l'attesa di un utente\n\n"
+            "<b>🛡 Amministratori</b>\n"
+            "/admin_add-aggiungi un amministratore\n"
+            "/admin_del-rimuovi un amministratore\n"
+            "/verifica-verifica un admin che scrive in anonimo\n"
+            "/deverifica-revoca la verifica della chat\n\n"
+            "<b>⚙️ Sistema</b>\n"
+            "/admin-pannello di controllo\n"
+            "/orario-fascia silenzio e cosa resta acceso\n"
+            "/silenzio-blocco totale: solo gli admin passano\n"
+            "/stato-diagnostica di gruppo, filtro e bot\n"
+            "/comandi-questo elenco\n"
+            "/cooldown-giorni di attesa tra due liste\n"
+            "/setgroup-gruppo autorizzato\n"
+            "/setlink-link d'invito del gruppo\n"
+            "/toggle-accendi o spegni il bot\n"
+            "/annulla-interrompi l'operazione in corso\n\n"
+            "<b>✏️ Personalizzazione</b>\n"
+            "Nel gruppo il bot non consegna liste: risponde con la barzelletta e il "
+            "pulsante per il privato. Le consegne sono solo in privato.\n"
+            "Impostazioni → Fascia silenzio: cosa resta acceso nel gruppo, in privato e "
+            "nelle notifiche, e il silenzio totale.\n"
+            "Impostazioni → Frasi per l'utente: testi inviati agli utenti, invito in "
+            "privato, reclamo e minuti per ringraziare.\n"
+            "Impostazioni → Punizione mancato ringraziamento: cosa scrivere nel gruppo e "
+            "agli admin quando il ringraziamento non arriva.\n"
+            "Impostazioni → Barzellette sul tag: barzelletta quando il bot viene taggato "
+            "nel gruppo.\n"
+            "Pannello → Ringraziamenti manuali: segna a mano un ringraziamento.\n\n"
+            "Tutti i comandi sugli utenti accettano ID, @username o inoltro.")
 
-def _parse_m3u(testo):
-    out = []
-    for riga in (testo or "").splitlines():
-        r = riga.strip()
-        if r.startswith("http"):
-            out.append({"kind": "m3u", "label": r[:40], "payload": {"url": r}})
-    return out
+def _payload_text(kind, p):
+    if kind == "xtream":
+        return (f"Server: <code>{p['server']}</code>\nUtente: <code>{p['username']}</code>\n"
+                f"Password: <code>{p['password']}</code>\n\n"
+                f"M3U: <code>{p['server']}/get.php?username={p['username']}"
+                f"&password={p['password']}&type=m3u_plus</code>")
+    if kind == "stalker":
+        return f"Portal: <code>{p['portal']}</code>\nMAC: <code>{p['mac']}</code>"
+    return f"<code>{p['url']}</code>"
 
-def _parse_xtream(testo):
-    out = []
-    for b in _blocchi(testo):
-        if len(b) < 3:
-            continue
-        server = b[0]
-        if not server.startswith("http"):
-            server = "http://" + server
-        if not re.match(r"^https?://[^\s/]+", server):
-            continue
-        out.append({"kind": "xtream", "label": server.rstrip("/"),
-                    "payload": {"server": server.rstrip("/"),
-                                "username": b[1], "password": b[2]}})
-    return out
+def _nome(r):
+    return (r["full_name"] or "").strip() or "(senza nome)"
 
-def _parse_stalker(testo):
-    out = []
-    for b in _blocchi(testo):
-        if len(b) < 2:
-            continue
-        portal = b[0]
-        if not portal.startswith("http"):
-            portal = "http://" + portal
-        if not re.match(r"^https?://[^\s/]+", portal):
-            continue
-        mac = b[1].upper().replace("-", ":")
-        if not MAC_RE.match(mac):
-            continue
-        out.append({"kind": "stalker", "label": portal.rstrip("/"),
-                    "payload": {"portal": portal.rstrip("/"), "mac": mac}})
-    return out
-
-def _pulisci(uid):
-    for cid, d in list(MULTI.items()):
-        if d.get("uid") == uid:
-            MULTI.pop(cid, None)
-    for cid, it in list(TMP.items()):
-        if it.get("uid") == uid:
-            TMP.pop(cid, None)
-    for cid, d in list(BULK.items()):
-        if d.get("uid") == uid:
-            BULK.pop(cid, None)
-
-# ==================== BARZELLETTE ====================
-def _barzelletta_interna():
-    """Pesca una barzelletta italiana diversa dall'ultima usata."""
-    if not BARZELLETTE:
-        return "..."
-    scelta = random.choice(BARZELLETTE)
-    for _ in range(8):
-        if scelta != _ULTIMA[0]:
-            break
-        scelta = random.choice(BARZELLETTE)
-    _ULTIMA[0] = scelta
-    return scelta
-
-def _da_json(dati):
-    """Estrae una battuta dai formati possibili del servizio."""
-    if isinstance(dati, dict):
-        elenco = dati.get("jokes")
-        if isinstance(elenco, list):
-            valide = [str(x).strip() for x in elenco if str(x).strip()]
-            if valide:
-                return random.choice(valide)
-        testo = (dati.get("joke") or dati.get("text") or dati.get("battuta") or "")
-        if not testo and dati.get("setup"):
-            testo = (str(dati["setup"]) + "\n\n" +
-                     str(dati.get("delivery") or dati.get("punchline") or ""))
-        if str(testo).strip():
-            return str(testo).strip()
-        return ""
-    if isinstance(dati, list) and dati:
-        primo = dati[0]
-        if isinstance(primo, str):
-            valide = [str(x).strip() for x in dati if str(x).strip()]
-            return random.choice(valide) if valide else ""
-        if isinstance(primo, dict):
-            testo = primo.get("joke") or primo.get("text") or ""
-            return str(testo).strip()
-    return ""
-
-async def _barzelletta():
-    url = (await db.get_setting("joke_api") or "").strip()
-    if not url:
-        return _barzelletta_interna()
-    try:
-        timeout = aiohttp.ClientTimeout(total=6)
-        async with aiohttp.ClientSession(timeout=timeout) as s:
-            async with s.get(url) as r:
-                if r.status == 200:
-                    dati = await r.json(content_type=None)
-                    testo = _da_json(dati)
-                    if testo:
-                        _ULTIMA[0] = testo
-                        return testo
-    except Exception as e:
-        print(f"barzelletta: {type(e).__name__}: {e}")
-    return _barzelletta_interna()
-
-def _kbd_privato(me):
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✍️ Scrivimi in privato",
-                             url=f"https://t.me/{me.username}")]])
-
-async def _vai_privato(msg, bot, battuta=True, extra=""):
-    """Nel gruppo il bot non consegna mai: barzelletta e pulsante per il privato."""
-    nome = _esc(msg.from_user.first_name or "bello")
-    parti = [extra] if extra else []
-    if battuta and await db.get_int("joke_on") == 1:
-        parti.append(await _barzelletta())
-        parti.append(_fmt(await db.get_setting("joke_testo"), name=nome))
-    elif not extra:
-        parti.append(_fmt(await db.get_setting("ph_privato"), name=nome))
-    try:
-        await msg.reply("\n\n".join(parti),
-                        reply_markup=_kbd_privato(await bot.me()),
-                        link_preview_options=NO_PREVIEW)
-    except Exception as e:
-        print(f"vai_privato: {type(e).__name__}: {e}")
-
-async def _conferma_grazie(msg, bot, registrato=True):
-    testo = ("🙏 Grazie a te! Ringraziamento registrato."
-             if registrato else "🙏 Prego!")
-    try:
-        await msg.reply(testo, reply_markup=_kbd_privato(await bot.me()),
-                        link_preview_options=NO_PREVIEW)
-    except Exception:
-        pass
-
-async def _reclamo(msg, bot):
-    testo = _fmt(await db.get_setting("ph_reclamo"),
-                 name=_esc(msg.from_user.first_name or "bello"),
-                 bot=await _bot_tag(bot))
-    try:
-        await msg.reply(testo, reply_markup=_kbd_privato(await bot.me()),
-                        link_preview_options=NO_PREVIEW)
-    except Exception:
-        pass
-
-# ============================================================
-# FINE BLOCCO 1 — nel tuo file, subito dopo, c'è:
-# # ==================== PAGINE ====================
-# ============================================================
-
-# ==================== PAGINE ====================
-async def _sono_admin(cb):
-    """Risponde solo se NON e' admin: e' l'unica risposta in quel caso."""
-    try:
-        if await kb.is_admin_cb(cb):
-            return True
-    except Exception as e:
-        await _avvisa(cb, e)
-        return True
-    try:
-        await cb.answer("Non sei amministratore", show_alert=True)
-    except Exception:
-        pass
-    return False
-
-def _pagine(tot, per=PER_PAGE):
-    return max(1, (tot + per - 1) // per)
-
-def _taglio(righe, page, per=PER_PAGE):
-    pagine = _pagine(len(righe), per)
-    page = max(0, min(int(page), pagine - 1))
-    fetta = righe[page * per:(page + 1) * per]
-    if not fetta and page > 0:
-        page = 0
-        fetta = righe[:per]
-        pagine = _pagine(len(righe), per)
-    return page, pagine, fetta
-
-def _coppia(data):
-    """Legge a:u:<pagina>:<corrente> (o a:n:...) oppure lu:<pagina>."""
-    pezzi = (data or "").split(":")
-    if len(pezzi) >= 4 and pezzi[1] in ("u", "n"):
-        try:
+def _utente(r):
+    return f"@{r['username']}" if r["username"] else "no username"
 ```

@@ -1,168 +1,154 @@
-# handlers.py — parte 10/10
+# handlers.py — parte 10/23
 
 ```
-    await _edit(cb.message, "Impostazioni", await _settings_kb())
+        return await msg.answer_photo(FSInputFile(path), caption=caption,
+                                      link_preview_options=NO_PREVIEW)
 
-@admin_router.callback_query(F.data == "s:proof")
-async def s_proof(cb: CallbackQuery):
-    await cb.answer("Foto di prova")
-    cur = await db.get_int("send_proof")
-    await db.set_setting("send_proof", "0" if cur else "1")
-    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
+    if await db.get_int("enabled") == 0 and not adm:
+        return await _say("Bot momentaneamente spento. Riprova più tardi.")
+    await db.touch_user(uid, user.username, user.full_name)
+    u = await db.get_user(uid)
+    if u and u["banned"]:
+        return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
+    if not adm and not await kb.member_ok(bot, uid):
+        return await _say(await kb.not_member_text(), await kb.join_kb())
+    if uid in BUSY:
+        return await _say("Sto già preparando la tua lista, attendi.")
+    BUSY.add(uid)
+    try:
+        u = await db.get_user(uid)
+        if u and u["banned"]:
+            return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
 
-@admin_router.callback_query(F.data == "s:gonly")
-async def s_gonly(cb: CallbackQuery):
-    await cb.answer("Filtro gruppo")
-    cur = await db.get_int("group_only")
-    await db.set_setting("group_only", "0" if cur else "1")
-    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
+        days = await db.get_int("cooldown_days")
+        if not adm and u and u["next_available"]:
+            nxt = u["next_available"]
+            if dt.datetime.now(dt.timezone.utc) < nxt:
+                left = nxt - dt.datetime.now(dt.timezone.utc)
+                txt = _fmt(await db.get_setting("deny_text"),
+                           when=_ora(nxt, "%d/%m/%Y alle %H:%M"),
+                           left=_human(left),
+                           name=_esc(user.first_name or "utente"))
+                return await _say(txt)
 
-@admin_router.callback_query(F.data == "s:toggle")
-async def s_toggle(cb: CallbackQuery):
-    cur = await db.get_int("enabled")
-    await db.set_setting("enabled", "0" if cur else "1")
-    await cb.answer("Bot spento" if cur else "Bot attivo")
-    await cb.message.edit_reply_markup(reply_markup=await _settings_kb())
+        if await db.free_count() == 0:
+            return await _say(_fmt(await db.get_setting("no_lists"),
+                                   name=_esc(user.first_name or "utente")))
 
-@admin_router.callback_query(F.data == "s:cool")
-async def s_cool(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    attuale = await db.get_int("cooldown_days")
-    await state.set_state(Ask.wait)
-    await state.update_data(action="cooldown")
-    await _edit(cb.message, f"L'attesa è impostata a <b>{attuale} giorni</b>.\n\n"
-                            f"Da quanti giorni la vuoi?" + HINT, kb.nav("a:set"))
+        chosen = payload = shot = None
+        for _ in range(await db.get_int("max_attempts")):
+            row = await db.random_free_ok() or await db.random_free()
+            if not row:
+                break
+            p = await db.payload_of(row)
+            res = await test_list(row["kind"], p)
+            await db.set_test(row["id"], res.ok, res.note)
+            if res.ok:
+                chosen, payload, shot = row, p, res.frame
+                break
 
-@admin_router.callback_query(F.data == "s:group")
-async def s_group(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="setgroup")
-    await _edit(cb.message, "Mandami l'ID del gruppo (inizia con -100). In alternativa scrivi "
-                            "/setgroup dentro il gruppo." + HINT, kb.nav("a:set"))
+        if not chosen:
+            return await _say(_fmt(await db.get_setting("broken_all"),
+                                   name=_esc(user.first_name or "utente")))
 
-@admin_router.callback_query(F.data == "s:link")
-async def s_link(cb: CallbackQuery, state: FSMContext):
-    await cb.answer()
-    await state.set_state(Ask.wait)
-    await state.update_data(action="setlink")
-    await _edit(cb.message, "Mandami il link d'invito del gruppo (https://t.me/+...)." + HINT,
-                kb.nav("a:set"))
+        minuti = await db.get_int("thanks_min") or 10
+        adesso = dt.datetime.now(dt.timezone.utc)
+        exp = adesso + dt.timedelta(days=days)
+        deadline = None if adm else adesso + dt.timedelta(minutes=minuti)
+        aid = await db.assign(chosen["id"], uid, exp, deadline)
+        if aid is None:
+            return await _say("Errore interno nella consegna. Riprova più tardi.")
+        if not adm:
+            await db.set_next(uid, exp)
+        await db.log(uid, "consegna", f"lista {chosen['id']}")
 
-# ==================== ESPORTA ====================
-@admin_router.message(Command("esporta"))
-async def export_cmd(msg: Message, state: FSMContext):
+        nome = user.first_name or "utente"
+        bot_tag = await _bot_tag(bot)
+        frase = _fmt(await db.get_setting("ph_consegna"),
+                     name=_esc(nome), days=days, bot=bot_tag)
+        caption = (f"<b>La tua lista IPTV</b> (#{chosen['id']})\n\n"
+                   f"{_payload_text(chosen['kind'], payload)}\n\n"
+                   f"Prossima lista: <b>{_ora(exp)}</b>\n\n"
+                   f"{frase}")
+        if shot and await db.get_int("send_proof") == 1:
+            await _foto(shot, caption)
+            shot.unlink(missing_ok=True)
+        else:
+            await _say(caption)
+
+        if deadline:
+            avviso = _fmt(await db.get_setting("ph_richiesta"),
+                          name=_esc(nome), minuti=minuti, bot=bot_tag,
+                          group=(await db.get_setting("group_link") or ""))
+            await _say(avviso, await kb.join_kb())
+            asyncio.create_task(
+                _controlla_ringraziamento(bot, uid, aid, minuti, nome, user.username))
+    finally:
+        BUSY.discard(uid)
+
+# ==================== PANNELLO ====================
+@admin_router.message(Command("admin"))
+async def panel(msg: Message, state: FSMContext):
     await state.clear()
-    data = await db.all_free_payloads()
-    if not data:
-        return await msg.answer("Nessuna lista libera da esportare.",
-                                reply_markup=await kb.admin_menu())
-    path = Path("/tmp/export.json")
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    await msg.answer_document(FSInputFile(path), reply_markup=await kb.admin_menu())
+    await msg.answer(await _quadro(await db.stats()),
+                     reply_markup=await kb.admin_menu())
 
-@admin_router.callback_query(F.data == "a:exp")
-async def cb_exp(cb: CallbackQuery):
-    data = await db.all_free_payloads()
-    if not data:
-        return await cb.answer("Nessuna lista libera", show_alert=True)
-    await cb.answer()
-    path = Path("/tmp/export.json")
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    await cb.message.answer_document(FSInputFile(path))
-
-# ==================== INSERIMENTO LIBERO ====================
-@admin_router.message(StateFilter(None), F.chat.type == "private",
-                      NotCommand(), F.text | F.photo)
-async def freeform(msg: Message, state: FSMContext):
-    text = msg.text or msg.caption or ""
-    item = detect(text)
-    if item:
-        await _ask_confirm(msg, state, item)
-
-# ==================== RISPOSTE AI PROMPT ====================
-@admin_router.message(Ask.wait, F.text | F.photo)
-async def ask_input(msg: Message, state: FSMContext):
-    action = (await state.get_data()).get("action")
-    raw = msg.text or msg.caption or ""
-
-    if action == "cooldown":
-        if not raw.strip().isdigit():
-            return await msg.answer("Serve un numero. Riprova o scrivi /annulla.",
-                                    reply_markup=kb.nav("a:set"))
-        await db.set_setting("cooldown_days", raw.strip())
-        await state.clear()
-        return await msg.answer(f"Attesa impostata a {raw.strip()} giorni.",
-                                reply_markup=await kb.admin_menu())
-
-    if action == "setlink":
-        if not raw.strip().startswith("http"):
-            return await msg.answer("Serve un link che inizi con http. Riprova o scrivi /annulla.",
-                                    reply_markup=kb.nav("a:set"))
-        await db.set_setting("group_link", raw.strip())
-        await state.clear()
-        return await msg.answer("Link salvato.", reply_markup=await kb.admin_menu())
-
-    if action == "setgroup":
-        await db.set_setting("group_id", raw.strip())
-        await state.clear()
-        return await msg.answer(f"Gruppo impostato: <code>{raw.strip()}</code>",
-                                reply_markup=await kb.admin_menu())
-
-    if action == "utenti":
-        await state.clear()
-        return await _show_users(msg, raw.strip())
-
-    if action == "revoca":
-        if not raw.strip().isdigit():
-            return await msg.answer("Serve il numero dell'assegnazione. Riprova o scrivi /annulla.",
-                                    reply_markup=kb.nav("a:hist"))
-        row = await db.revoke(int(raw.strip()))
-        await state.clear()
-        return await msg.answer("Assegnazione revocata." if row else "Assegnazione non trovata.",
-                                reply_markup=await kb.admin_menu())
-
-    if action == "admin_add":
-        await state.clear()
-        return await _add_by(msg, raw)
-
-    if action == "admin_del":
-        await state.clear()
-        return await _del_by(msg, raw)
-
-    uid = await _target(msg, raw)
-    if not uid:
-        return await _need_target(msg)
-    await db.ensure_user(uid)
-
-    if action == "ban":
-        await db.ban(uid, "deciso da admin")
-        await db.log(msg.from_user.id, "ban", str(uid))
-        testo = f"Utente {uid} bannato."
-    elif action == "unban":
-        await db.unban(uid)
-        testo = f"Utente {uid} sbloccato."
-    elif action == "reset":
-        await db.clear_next(uid)
-        testo = f"Attesa azzerata per {uid}."
-    else:
-        await state.clear()
-        return await msg.answer("Azione sconosciuta, riprova.",
-                                reply_markup=await kb.admin_menu())
-
+@admin_router.message(Command("stato"))
+async def stato_cmd(msg: Message, bot: Bot, state: FSMContext):
     await state.clear()
-    await msg.answer(testo, reply_markup=await kb.admin_menu())
+    await msg.answer(await _stato_text(msg, bot),
+                     reply_markup=await kb.admin_menu())
 
-# ==================== PARACADUTE ====================
-@admin_router.callback_query(F.data.startswith("a:"))
-async def cb_fallback_a(cb: CallbackQuery):
-    await cb.answer("Azione non disponibile, riapri il pannello con /admin")
+@admin_router.callback_query(F.data == "a:stato")
+async def cb_stato(cb: CallbackQuery, bot: Bot):
+    await cb.answer()
+    await _edit(cb.message, await _stato_text(cb.message, bot),
+                await kb.admin_menu())
 
-@admin_router.callback_query(F.data.startswith("s:"))
-async def cb_fallback_s(cb: CallbackQuery):
-    await cb.answer("Azione non disponibile, riapri le impostazioni con /admin")
+@admin_router.message(Command("comandi"))
+async def comandi_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    await msg.answer(_comandi_text(), reply_markup=kb.nav("a:menu"))
 
-@admin_router.callback_query(F.data.startswith("o:"))
-async def cb_fallback_o(cb: CallbackQuery):
-    await cb.answer("Voce non disponibile, riapri con /orario")
+@admin_router.message(Command("verifica"))
+async def verifica_cmd(msg: Message, bot: Bot):
+    await _ask_verify(msg, bot)
+
+@admin_router.message(Command("deverifica"))
+async def deverifica_cmd(msg: Message):
+    await db.clear_anon_verified(msg.chat.id)
+    await msg.answer("Verifica revocata per questa chat.",
+                     reply_markup=await kb.admin_menu())
+
+@admin_router.callback_query(F.data == "a:verify")
+async def cb_verify(cb: CallbackQuery, bot: Bot):
+    await cb.answer()
+    await _ask_verify(cb.message, bot, edit=True)
+
+@admin_router.callback_query(F.data == "a:menu")
+async def cb_menu(cb: CallbackQuery, state: FSMContext):
+    _pulisci(cb.from_user.id)
+    await state.clear()
+    await cb.answer()
+    await _edit(cb.message, await _quadro(await db.stats()),
+                await kb.admin_menu())
+
+@admin_router.callback_query(F.data == "a:stats")
+async def cb_stats(cb: CallbackQuery):
+    await cb.answer()
+    await _edit(cb.message, await _statistiche_text(), kb.nav("a:menu"))
+
+@admin_router.callback_query(F.data == "a:comandi")
+async def cb_comandi(cb: CallbackQuery):
+    await cb.answer()
+    await _edit(cb.message, _comandi_text(), kb.nav("a:menu"))
+
+@admin_router.callback_query(F.data == "a:reload")
+async def cb_reload(cb: CallbackQuery, bot: Bot):
+    await cb.answer("Ricarico")
+    from bot import avvisa_admin
+    destinatario = None if cb.from_user.id == kb.ANON_ID else cb.from_user.id
+    await avvisa_admin(bot, solo=destinatario)
+    await _edit(cb.message, "Bot ricaricato.\n\nPannello:", await kb.admin_menu())
+
 ```
