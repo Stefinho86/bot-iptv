@@ -448,12 +448,12 @@ orario.py:55: async def impostazioni():
 orario.py:62: def _in_finestra(quando, da, a):
 orario.py:75: async def attiva(quando=None):
 orario.py:84: async def consenti(chiave):
-orario.py:91: def stato_breve(acceso, da, a):
-orario.py:95: def _stato_esteso(acceso, da, a, adesso):
-orario.py:103: async def kb():
-orario.py:126: async def testo():
-orario.py:151: def _valida(da, a):
-orario.py:160: async def salva(da, a):
+orario.py:95: def stato_breve(acceso, da, a):
+orario.py:99: def _stato_esteso(acceso, da, a, adesso):
+orario.py:107: async def kb():
+orario.py:130: async def testo():
+orario.py:155: def _valida(da, a):
+orario.py:164: async def salva(da, a):
 classificatore.py:33: def _foto(msg):
 classificatore.py:42: def _risposta_al_bot(msg, bot_id):
 classificatore.py:50: async def _menziona(msg, bot, testo):
