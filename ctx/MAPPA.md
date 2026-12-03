@@ -488,29 +488,29 @@ utils.py:299: def open_row(uid, username=None):
 utils.py:303: async def member_ok(bot, uid):
 utils.py:324: async def not_member_text():
 utils.py:333: async def join_kb():
-services.py:37: def _LANCZOS():
-services.py:41: def _ensure_bins():
-services.py:63: def _lingue():
-services.py:80: def ocr_bytes(data):
-services.py:110: def _base(url):
-services.py:121: def _xtream(host, user, pwd):
-services.py:128: def detect(text):
-services.py:175: def preview(item):
-services.py:187: def _host_norm(valore):
-services.py:197: def _url_norm(u):
-services.py:213: def chiavi_lista(kind, p):
-services.py:237: class Result:
-services.py:242: def _out():
-services.py:246: async def grab_frame(url, timeout=20):
-services.py:287: async def _primo_frame(urls, blocchi=3):
-services.py:300: def _mescola(urls, quanti):
-services.py:308: async def _get(session, url, headers=None, timeout=20):
-services.py:315: def _canali_m3u(corpo):
-services.py:324: async def _test_m3u(session, p):
-services.py:340: def _pwd_varianti(pwd):
-services.py:354: async def _api_xtream(session, srv, user, pwd, azione=None):
-services.py:361: async def _test_xtream(session, p):
-services.py:429: async def _test_stalker(session, p):
-services.py:469: async def test_list(kind, payload):
-services.py:494: def _host_voto(text, host):
-services.py:509: def detect_many(text):
+services.py:38: def _LANCZOS():
+services.py:42: def _ensure_bins():
+services.py:64: def _lingue():
+services.py:81: def ocr_bytes(data):
+services.py:111: def _base(url):
+services.py:122: def _xtream(host, user, pwd):
+services.py:129: def detect(text):
+services.py:176: def preview(item):
+services.py:188: def _host_norm(valore):
+services.py:198: def _url_norm(u):
+services.py:214: def chiavi_lista(kind, p):
+services.py:238: class Result:
+services.py:243: def _out():
+services.py:247: async def grab_frame(url, timeout=20):
+services.py:288: async def _primo_frame(urls, blocchi=3):
+services.py:301: def _mescola(urls, quanti):
+services.py:309: async def _get(session, url, headers=None, timeout=20):
+services.py:316: def _canali_m3u(corpo):
+services.py:325: async def _test_m3u(session, p):
+services.py:347: def _pwd_varianti(pwd):
+services.py:361: async def _api_xtream(session, srv, user, pwd, azione=None):
+services.py:368: async def _test_xtream(session, p):
+services.py:436: async def _test_stalker(session, p):
+services.py:476: async def test_list(kind, payload):
+services.py:501: def _host_voto(text, host):
+services.py:516: def detect_many(text):
