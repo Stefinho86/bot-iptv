@@ -439,6 +439,8 @@ handlers.py:3433: @admin_router.callback_query(F.data.startswith("s:"))
 handlers.py:3434: async def cb_fallback_s(cb: CallbackQuery):
 handlers.py:3437: @admin_router.callback_query(F.data.startswith("o:"))
 handlers.py:3438: async def cb_fallback_o(cb: CallbackQuery):
+handlers.py:3441: async def _pausa_text(name=""):
+handlers.py:3452: async def _risposta_tag(msg, nome=None):
 orario.py:34: def _minuti(testo):
 orario.py:45: def hhmm(minuti):
 orario.py:50: def normalizza(testo):
