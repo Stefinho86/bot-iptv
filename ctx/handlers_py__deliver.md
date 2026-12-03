@@ -53,7 +53,8 @@ async def deliver(msg, user, bot, adm=False, dove=None):
                 break
             p = await db.payload_of(row)
             res = await test_list(row["kind"], p)
-            await db.set_test(row["id"], res.ok, res.note)
+            await db.set_test(row["id"], res.ok,
+                              getattr(res, "note", None) or getattr(res, "msg", "") or "")
             if res.ok:
                 chosen, payload, shot = row, p, res.frame
                 break
