@@ -1186,8 +1186,8 @@ async def cb_get(cb: CallbackQuery, bot: Bot):
     if cb.message.chat.type == "private":
         await cb.answer("Preparo la lista...")
         try:
-            return await _avvio_consegna(cb.message, cb.from_user, bot,
-                                         await kb.is_admin_cb(cb))
+            return await deliver(cb.message, cb.from_user, bot,
+                                 await kb.is_admin_cb(cb))
         except Exception as e:
             traceback.print_exc()
             try:
@@ -3198,15 +3198,6 @@ async def cb_rmname(cb: CallbackQuery):
     await db.del_admin_name(nome)
     await db.log(cb.from_user.id, "admin_del_name", nome)
     await _show_admins(cb)
-
-@admin_router.callback_query(F.data.startswith("a:rmname:"))
-async def cb_rmname(cb: CallbackQuery):
-    nome = cb.data.split(":", 2)[2]
-    await cb.answer("Rimosso")
-    await db.del_admin_name(nome)
-    await db.log(cb.from_user.id, "admin_del_name", nome)
-    await _show_admins(cb)
-
 
 # ==================== IMPOSTAZIONI ====================
 @admin_router.message(Command("cooldown"))
