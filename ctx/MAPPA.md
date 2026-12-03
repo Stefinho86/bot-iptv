@@ -510,7 +510,7 @@ services.py:324: async def _test_m3u(session, p):
 services.py:340: def _pwd_varianti(pwd):
 services.py:354: async def _api_xtream(session, srv, user, pwd, azione=None):
 services.py:361: async def _test_xtream(session, p):
-services.py:433: async def _test_stalker(session, p):
-services.py:473: async def test_list(kind, payload):
-services.py:498: def _host_voto(text, host):
-services.py:513: def detect_many(text):
+services.py:429: async def _test_stalker(session, p):
+services.py:469: async def test_list(kind, payload):
+services.py:494: def _host_voto(text, host):
+services.py:509: def detect_many(text):
