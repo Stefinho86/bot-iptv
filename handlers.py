@@ -3437,3 +3437,25 @@ async def cb_fallback_s(cb: CallbackQuery):
 @admin_router.callback_query(F.data.startswith("o:"))
 async def cb_fallback_o(cb: CallbackQuery):
     await cb.answer("Voce non disponibile, riapri con /orario")
+
+async def _pausa_text(name=""):
+    fine = ""
+    for chiave in ("sil_fine", "sleep_end"):
+        valore = (await db.get_setting(chiave) or "").strip()
+        if valore:
+            fine = valore
+            break
+    return _fmt(await db.get_setting("pausa"),
+                name=_esc(name or "utente"), fine=fine or "07:00")
+
+
+async def _risposta_tag(msg, nome=None):
+    """Barzelletta e invito in privato, spenta da joke_on."""
+    if await db.get_int("joke_on") == 0:
+        return False
+    battuta = await _barzelletta()
+    chi = nome or (msg.from_user.first_name if msg.from_user else "") or "bello"
+    coda = _fmt(await db.get_setting("joke_testo"), name=_esc(chi))
+    await _rispondi(msg, f"{battuta}\n\n{coda}",
+                    uid=msg.from_user.id if msg.from_user else None)
+    return True
