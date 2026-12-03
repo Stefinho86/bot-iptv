@@ -1384,10 +1384,6 @@ async def deliver(msg, user, bot, adm=False, dove=None):
         return await _say("Sto già preparando la tua lista, attendi.")
     BUSY.add(uid)
     try:
-        u = await db.get_user(uid)
-        if u and u["banned"]:
-            return await _say(f"Sei bannato. Motivo: {u['ban_reason'] or 'non indicato'}")
-
         days = await db.get_int("cooldown_days")
         if not adm and u and u["next_available"]:
             nxt = u["next_available"]
@@ -1404,6 +1400,7 @@ async def deliver(msg, user, bot, adm=False, dove=None):
                                    name=_esc(user.first_name or "utente")))
 
         chosen = payload = shot = None
+        ultimo = ""
         for _ in range(await db.get_int("max_attempts")):
             row = await db.random_free_ok() or await db.random_free()
             if not row:
@@ -1414,6 +1411,7 @@ async def deliver(msg, user, bot, adm=False, dove=None):
             if res.ok:
                 chosen, payload, shot = row, p, res.frame
                 break
+            ultimo = res.note
 
         if not chosen:
             return await _say(_fmt(await db.get_setting("broken_all"),
@@ -1424,8 +1422,6 @@ async def deliver(msg, user, bot, adm=False, dove=None):
         exp = adesso + dt.timedelta(days=days)
         deadline = None if adm else adesso + dt.timedelta(minutes=minuti)
         aid = await db.assign(chosen["id"], uid, exp, deadline)
-        if aid is None:
-            return await _say("Errore interno nella consegna. Riprova più tardi.")
         if not adm:
             await db.set_next(uid, exp)
         await db.log(uid, "consegna", f"lista {chosen['id']}")
@@ -1451,6 +1447,17 @@ async def deliver(msg, user, bot, adm=False, dove=None):
             await _say(avviso, await kb.join_kb())
             asyncio.create_task(
                 _controlla_ringraziamento(bot, uid, aid, minuti, nome, user.username))
+    except Exception as e:
+        print(f"deliver: {type(e).__name__}: {e}")
+        traceback.print_exc()
+        try:
+            await db.log(uid, "errore_consegna", f"{type(e).__name__}: {e}")
+        except Exception:
+            pass
+        try:
+            await _say(f"<b>Errore nella consegna</b>\n<code>{_esc(str(e))[:180]}</code>")
+        except Exception:
+            pass
     finally:
         BUSY.discard(uid)
 
