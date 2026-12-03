@@ -21,7 +21,7 @@ jobs:
           git config user.name context-bot
           git config user.email bot@local
           git pull --rebase -X theirs origin main
-      - name: Spezza i sorgenti
+      - name: Un file per funzione
         run: |
           python3 - <<'PY'
           import os, shutil
@@ -33,29 +33,37 @@ jobs:
           if out.exists():
               shutil.rmtree(out)
           out.mkdir()
-          idx = [f"Commit: {os.environ.get('GITHUB_SHA','?')}", ""]
           mappa = []
-          n = 0
+
+          def salva(f, nome, righe):
+              if not nome or not righe:
+                  return
+              (out / f"{f.replace('.', '_')}__{nome}.md").write_text(
+                  f"# {f} — {nome}\n\n```\n" + "\n".join(righe) + "\n```\n",
+                  encoding="utf-8")
+
           for f in src:
               p = Path(f)
               if not p.is_file():
                   continue
               testo = p.read_text(encoding="utf-8")
+              gruppo, nome, pendenti = [], None, []
               for i, riga in enumerate(testo.splitlines(), 1):
-                  if riga.startswith(("def ", "async def ", "class ", "@")):
+                  if riga.startswith(("def ", "async def ", "class ")):
+                      salva(f, nome, gruppo)
+                      nome = riga.split("(")[0].replace("def ", "").replace(
+                          "async ", "").replace("class ", "").strip().replace(" ", "_") or f"r{i}"
+                      gruppo = pendenti + [riga]
+                      pendenti = []
                       mappa.append(f"{f}:{i}: {riga[:110]}")
-              righe = testo.splitlines()
-              parti = [righe[i:i+60] for i in range(0, len(righe), 60)] or [[]]
-              for k, blocco in enumerate(parti, 1):
-                  nome = f"{f.replace('.', '_')}_{k}.md"
-                  (out / nome).write_text(
-                      f"# {f} — parte {k}/{len(parti)}\n\n```\n" + "\n".join(blocco) + "\n```\n",
-                      encoding="utf-8")
-                  idx.append(f"- {nome} ({f} righe {60*(k-1)+1}-{60*k})")
-                  n += 1
+                  elif riga.startswith("@"):
+                      pendenti.append(riga)
+                      mappa.append(f"{f}:{i}: {riga[:110]}")
+                  else:
+                      gruppo.append(riga)
+              salva(f, nome, gruppo)
           (out / "MAPPA.md").write_text("\n".join(mappa), encoding="utf-8")
-          (out / "INDEX.md").write_text("\n".join(idx), encoding="utf-8")
-          print(f"scritti {n} file")
+          print("fatto")
           PY
       - name: Commit e push con retry
         run: |
@@ -65,10 +73,9 @@ jobs:
             git fetch origin main
             git rebase -X theirs origin/main || { git rebase --abort; git reset --soft origin/main; git add ctx; git commit -m "aggiorna contesto" || true; }
             if git push origin HEAD:main; then
-              echo "push riuscito al tentativo $i"
+              echo "ok al tentativo $i"
               exit 0
             fi
             sleep 5
           done
-          echo "push fallito dopo 5 tentativi"
           exit 1
