@@ -197,250 +197,250 @@ handlers.py:1241: async def mention_any(msg: Message, bot: Bot):
 handlers.py:1292: async def _controlla_ringraziamento(bot, uid, aid, minuti, nome, username):
 handlers.py:1313: async def _avvisa_punizione(bot, uid, row, minuti, nome, username):
 handlers.py:1358: async def deliver(msg, user, bot, adm=False, dove=None):
-handlers.py:1458: @admin_router.message(Command("admin"))
-handlers.py:1459: async def panel(msg: Message, state: FSMContext):
-handlers.py:1464: @admin_router.message(Command("stato"))
-handlers.py:1465: async def stato_cmd(msg: Message, bot: Bot, state: FSMContext):
-handlers.py:1470: @admin_router.callback_query(F.data == "a:stato")
-handlers.py:1471: async def cb_stato(cb: CallbackQuery, bot: Bot):
-handlers.py:1476: @admin_router.message(Command("comandi"))
-handlers.py:1477: async def comandi_cmd(msg: Message, state: FSMContext):
-handlers.py:1481: @admin_router.message(Command("verifica"))
-handlers.py:1482: async def verifica_cmd(msg: Message, bot: Bot):
-handlers.py:1485: @admin_router.message(Command("deverifica"))
-handlers.py:1486: async def deverifica_cmd(msg: Message):
-handlers.py:1491: @admin_router.callback_query(F.data == "a:verify")
-handlers.py:1492: async def cb_verify(cb: CallbackQuery, bot: Bot):
-handlers.py:1496: @admin_router.callback_query(F.data == "a:menu")
-handlers.py:1497: async def cb_menu(cb: CallbackQuery, state: FSMContext):
-handlers.py:1504: @admin_router.callback_query(F.data == "a:stats")
-handlers.py:1505: async def cb_stats(cb: CallbackQuery):
-handlers.py:1509: @admin_router.callback_query(F.data == "a:comandi")
-handlers.py:1510: async def cb_comandi(cb: CallbackQuery):
-handlers.py:1514: @admin_router.callback_query(F.data == "a:reload")
-handlers.py:1515: async def cb_reload(cb: CallbackQuery, bot: Bot):
-handlers.py:1522: @admin_router.callback_query(F.data == "a:users")
-handlers.py:1523: async def cb_users(cb: CallbackQuery, state: FSMContext):
-handlers.py:1530: @admin_router.callback_query(F.data == "a:revoca")
-handlers.py:1531: async def cb_revoca(cb: CallbackQuery, state: FSMContext):
-handlers.py:1538: @admin_router.callback_query(F.data == "a:reset")
-handlers.py:1539: async def cb_reset(cb: CallbackQuery, state: FSMContext):
-handlers.py:1546: @admin_router.callback_query(F.data == "a:admin_add")
-handlers.py:1547: async def cb_admin_add(cb: CallbackQuery, state: FSMContext):
-handlers.py:1556: @admin_router.callback_query(F.data == "a:admin_del")
-handlers.py:1557: async def cb_admin_del(cb: CallbackQuery, state: FSMContext):
-handlers.py:1564: @admin_router.callback_query(F.data == "a:toggle")
-handlers.py:1565: async def cb_toggle(cb: CallbackQuery):
-handlers.py:1572: async def _fascia_kbd():
-handlers.py:1586: async def _fascia_testo():
-handlers.py:1593: async def _mostra_fascia(target, edit):
-handlers.py:1601: @admin_router.message(Command("orario"))
-handlers.py:1602: async def orario_cmd(msg: Message, state: FSMContext):
-handlers.py:1606: @admin_router.callback_query(F.data == "a:orario")
-handlers.py:1607: async def cb_orario(cb: CallbackQuery, state: FSMContext):
-handlers.py:1612: @admin_router.callback_query(F.data == "o:toggle")
-handlers.py:1613: async def cb_orario_toggle(cb: CallbackQuery):
-handlers.py:1620: @admin_router.callback_query(F.data == "o:totale")
-handlers.py:1621: async def cb_orario_totale(cb: CallbackQuery):
-handlers.py:1629: @admin_router.message(Command("silenzio"))
-handlers.py:1630: async def silenzio_cmd(msg: Message, state: FSMContext):
-handlers.py:1642: @admin_router.callback_query(F.data == "o:da")
-handlers.py:1643: async def cb_orario_da(cb: CallbackQuery, state: FSMContext):
-handlers.py:1651: @admin_router.callback_query(F.data == "o:a")
-handlers.py:1652: async def cb_orario_a(cb: CallbackQuery, state: FSMContext):
-handlers.py:1660: @admin_router.callback_query(F.data.startswith("o:f:"))
-handlers.py:1661: async def cb_orario_flag(cb: CallbackQuery):
-handlers.py:1672: async def _salva_orario(msg, state, chiave):
-handlers.py:1686: @admin_router.message(SetTxt.sil_da)
-handlers.py:1687: async def set_sil_da(msg: Message, state: FSMContext):
-handlers.py:1690: @admin_router.message(SetTxt.sil_a)
-handlers.py:1691: async def set_sil_a(msg: Message, state: FSMContext):
-handlers.py:1721: async def _frasi_kb():
-handlers.py:1730: async def _frasi_text():
-handlers.py:1758: @admin_router.callback_query(F.data == "a:frasi")
-handlers.py:1759: async def cb_frasi(cb: CallbackQuery, state: FSMContext):
-handlers.py:1764: @admin_router.callback_query(F.data.startswith("f:"))
-handlers.py:1765: async def cb_frase(cb: CallbackQuery, state: FSMContext):
-handlers.py:1789: @admin_router.message(StateFilter(
-handlers.py:1793: async def set_frase(msg: Message, state: FSMContext):
-handlers.py:1810: @admin_router.message(SetTxt.minuti)
-handlers.py:1811: async def set_minuti(msg: Message, state: FSMContext):
-handlers.py:1827: async def _pun_text():
-handlers.py:1843: async def _pun_kb():
-handlers.py:1854: @admin_router.callback_query(F.data == "a:pun")
-handlers.py:1855: async def cb_pun(cb: CallbackQuery, state: FSMContext):
-handlers.py:1860: @admin_router.callback_query(F.data.startswith("pun:"))
-handlers.py:1861: async def cb_pun_act(cb: CallbackQuery, state: FSMContext):
-handlers.py:1912: @admin_router.message(SetTxt.punizione)
-handlers.py:1913: async def set_punizione(msg: Message, state: FSMContext):
-handlers.py:1925: @admin_router.message(SetTxt.pun_gruppo)
-handlers.py:1926: async def set_pun_gruppo(msg: Message, state: FSMContext):
-handlers.py:1934: @admin_router.message(SetTxt.pun_admin)
-handlers.py:1935: async def set_pun_admin(msg: Message, state: FSMContext):
-handlers.py:1944: async def _joke_text():
-handlers.py:1960: async def _joke_kb():
-handlers.py:1972: @admin_router.callback_query(F.data == "a:joke")
-handlers.py:1973: async def cb_joke(cb: CallbackQuery, state: FSMContext):
-handlers.py:1978: @admin_router.callback_query(F.data.startswith("j:"))
-handlers.py:1979: async def cb_joke_act(cb: CallbackQuery, state: FSMContext):
-handlers.py:2010: @admin_router.message(SetTxt.joke_testo)
-handlers.py:2011: async def set_joke_testo(msg: Message, state: FSMContext):
-handlers.py:2019: @admin_router.message(SetTxt.joke_api)
-handlers.py:2020: async def set_joke_api(msg: Message, state: FSMContext):
-handlers.py:2031: @admin_router.message(Command("elenco"))
-handlers.py:2032: async def elenco_cmd(msg: Message, state: FSMContext):
-handlers.py:2038: @admin_router.message(Command("bannati"))
-handlers.py:2039: async def bannati_cmd(msg: Message, state: FSMContext):
-handlers.py:2064: def _log_txt(righe):
-handlers.py:2076: async def _manda_log(target):
-handlers.py:2083: @admin_router.message(Command("log"))
-handlers.py:2084: async def log_cmd(msg: Message):
-handlers.py:2087: @admin_router.callback_query(F.data == "a:log")
-handlers.py:2088: async def cb_log(cb: CallbackQuery):
-handlers.py:2094: @admin_router.message(Command("aggiungi"))
-handlers.py:2095: async def add_cmd(msg: Message, state: FSMContext):
-handlers.py:2099: @admin_router.callback_query(F.data == "a:add")
-handlers.py:2100: async def cb_add(cb: CallbackQuery, state: FSMContext):
-handlers.py:2123: @admin_router.callback_query(F.data == "a:cancel")
-handlers.py:2124: async def add_cancel(cb: CallbackQuery, state: FSMContext):
-handlers.py:2130: @admin_router.callback_query(F.data.startswith("a:b:"))
-handlers.py:2131: async def cb_back(cb: CallbackQuery, state: FSMContext):
-handlers.py:2185: @admin_router.callback_query(F.data.startswith("a:k:"))
-handlers.py:2186: async def cb_kind(cb: CallbackQuery, state: FSMContext):
-handlers.py:2209: async def _ask_confirm(target, state: FSMContext, item):
-handlers.py:2236: async def _mostra_multiplo(target, state: FSMContext, kind, items):
-handlers.py:2252: @admin_router.message(Add.m3u, F.text)
-handlers.py:2253: async def add_m3u(msg: Message, state: FSMContext):
-handlers.py:2262: @admin_router.message(Add.x_server, F.text)
-handlers.py:2263: async def add_x_server(msg: Message, state: FSMContext):
-handlers.py:2280: @admin_router.message(Add.x_user, F.text)
-handlers.py:2281: async def add_x_user(msg: Message, state: FSMContext):
-handlers.py:2290: @admin_router.message(Add.x_pass, F.text)
-handlers.py:2291: async def add_x_pass(msg: Message, state: FSMContext):
-handlers.py:2306: @admin_router.message(Add.s_portal, F.text)
-handlers.py:2307: async def add_s_portal(msg: Message, state: FSMContext):
-handlers.py:2325: @admin_router.message(Add.s_mac, F.text)
-handlers.py:2326: async def add_s_mac(msg: Message, state: FSMContext):
-handlers.py:2340: @admin_router.message(StateFilter(Add.m3u, Add.x_server, Add.x_user, Add.x_pass,
-handlers.py:2342: async def add_foto_reject(msg: Message):
-handlers.py:2347: @admin_router.message(Add.confirm, F.text)
-handlers.py:2348: async def confirm_text(msg: Message, state: FSMContext):
-handlers.py:2366: @admin_router.callback_query(F.data.startswith("a:mok:"))
-handlers.py:2367: async def multi_ok(cb: CallbackQuery, state: FSMContext):
-handlers.py:2384: @admin_router.callback_query(F.data.startswith("a:mredo:"))
-handlers.py:2385: async def multi_redo(cb: CallbackQuery, state: FSMContext):
-handlers.py:2401: @admin_router.callback_query(F.data.startswith("a:ok:"))
-handlers.py:2402: async def add_confirm(cb: CallbackQuery, state: FSMContext):
-handlers.py:2431: @admin_router.callback_query(F.data.startswith("a:force:"))
-handlers.py:2432: async def add_force(cb: CallbackQuery, state: FSMContext):
-handlers.py:2449: def _bulk_line(n, it):
-handlers.py:2462: def _bulk_summary(cid):
-handlers.py:2489: def _bulk_page(cid, page):
-handlers.py:2521: @admin_router.message(Add.bulk, F.document | F.photo | F.text)
-handlers.py:2522: async def bulk_input(msg: Message, state: FSMContext):
-handlers.py:2577: @admin_router.callback_query(F.data.startswith("a:bsel:"))
-handlers.py:2578: async def bulk_sel(cb: CallbackQuery):
-handlers.py:2586: @admin_router.callback_query(F.data.startswith("a:bpg:"))
-handlers.py:2587: async def bulk_page(cb: CallbackQuery):
-handlers.py:2595: @admin_router.callback_query(F.data.startswith("a:btg:"))
-handlers.py:2596: async def bulk_toggle(cb: CallbackQuery):
-handlers.py:2610: @admin_router.callback_query(F.data.startswith("a:ball:"))
-handlers.py:2611: async def bulk_back(cb: CallbackQuery):
-handlers.py:2619: async def _bulk_test(msg, ids):
-handlers.py:2646: @admin_router.callback_query(F.data.startswith("a:bok:"))
-handlers.py:2647: async def bulk_confirm(cb: CallbackQuery, state: FSMContext):
-handlers.py:2668: @admin_router.message(Command("annulla"))
-handlers.py:2669: async def cancel_cmd(msg: Message, state: FSMContext):
-handlers.py:2676: @admin_router.message(Command("liberi"))
-handlers.py:2677: async def free_cmd(msg: Message, state: FSMContext):
-handlers.py:2697: @admin_router.callback_query(F.data == "a:free")
-handlers.py:2698: async def cb_free(cb: CallbackQuery):
-handlers.py:2702: async def _show_free(cb, kind, page):
-handlers.py:2757: @admin_router.callback_query(F.data.in_({"a:freem3u", "a:freextream",
-handlers.py:2759: async def cb_free_kind(cb: CallbackQuery):
-handlers.py:2765: @admin_router.callback_query(F.data.startswith("a:fp:"))
-handlers.py:2766: async def cb_free_page(cb: CallbackQuery):
-handlers.py:2771: @admin_router.callback_query(F.data.startswith("a:dtg:"))
-handlers.py:2772: async def cb_del_toggle(cb: CallbackQuery):
-handlers.py:2782: @admin_router.callback_query(F.data.startswith("a:ddel:"))
-handlers.py:2783: async def cb_del_selected(cb: CallbackQuery):
-handlers.py:2806: def _stato_corto(r):
-handlers.py:2817: async def _hist(target, filtro="all", page=0, edit=False):
-handlers.py:2889: @admin_router.message(Command("assegnazioni"))
-handlers.py:2890: async def hist_cmd(msg: Message, state: FSMContext):
-handlers.py:2897: @admin_router.callback_query(F.data == "a:hist")
-handlers.py:2898: async def cb_hist(cb: CallbackQuery):
-handlers.py:2903: @admin_router.callback_query(F.data.startswith("a:hist:"))
-handlers.py:2904: async def cb_hist_page(cb: CallbackQuery):
-handlers.py:2918: @admin_router.callback_query(F.data.startswith("a:rev:"))
-handlers.py:2919: async def revoke_cb(cb: CallbackQuery):
-handlers.py:2935: @admin_router.message(Command("revoca"))
-handlers.py:2936: async def revoca_cmd(msg: Message, state: FSMContext):
-handlers.py:2950: @admin_router.message(Command("utenti"))
-handlers.py:2951: async def users_cmd(msg: Message, state: FSMContext):
-handlers.py:2961: async def _show_users(msg, q):
-handlers.py:2983: @admin_router.callback_query(F.data.startswith("u:ban:"))
-handlers.py:2984: async def cb_ban(cb: CallbackQuery):
-handlers.py:3000: @admin_router.callback_query(F.data.startswith("u:unban:"))
-handlers.py:3001: async def cb_unban(cb: CallbackQuery):
-handlers.py:3015: @admin_router.message(Command("ban"))
-handlers.py:3016: async def ban_cmd(msg: Message, state: FSMContext):
-handlers.py:3033: @admin_router.message(Command("unban"))
-handlers.py:3034: async def unban_cmd(msg: Message, state: FSMContext):
-handlers.py:3049: @admin_router.message(Command("reset"))
-handlers.py:3050: async def reset_cmd(msg: Message, state: FSMContext):
-handlers.py:3066: async def _add_by(msg, raw):
-handlers.py:3083: async def _del_by(msg, raw):
-handlers.py:3100: @admin_router.message(Command("admin_add"))
-handlers.py:3101: async def admin_add(msg: Message, state: FSMContext):
-handlers.py:3113: @admin_router.message(Command("admin_del"))
-handlers.py:3114: async def admin_del(msg: Message, state: FSMContext):
-handlers.py:3124: async def _show_admins(cb):
-handlers.py:3154: @admin_router.callback_query(F.data == "a:alladmins")
-handlers.py:3155: async def cb_alladmins(cb: CallbackQuery):
-handlers.py:3159: @admin_router.callback_query(F.data.startswith("a:rmadmin:"))
-handlers.py:3160: async def cb_rmadmin(cb: CallbackQuery):
-handlers.py:3173: @admin_router.callback_query(F.data.startswith("a:rmname:"))
-handlers.py:3174: async def cb_rmname(cb: CallbackQuery):
-handlers.py:3184: @admin_router.callback_query(F.data.startswith("a:rmname:"))
-handlers.py:3185: async def cb_rmname(cb: CallbackQuery):
-handlers.py:3194: @admin_router.message(Command("cooldown"))
-handlers.py:3195: async def cooldown_cmd(msg: Message, state: FSMContext):
-handlers.py:3212: @admin_router.message(Command("setgroup"))
-handlers.py:3213: async def setgroup_cmd(msg: Message, state: FSMContext):
-handlers.py:3231: @admin_router.message(Command("setlink"))
-handlers.py:3232: async def setlink_cmd(msg: Message, state: FSMContext):
-handlers.py:3243: @admin_router.message(Command("toggle"))
-handlers.py:3244: async def toggle_cmd(msg: Message, state: FSMContext):
-handlers.py:3251: async def _settings_kb():
-handlers.py:3263: @admin_router.callback_query(F.data == "a:set")
-handlers.py:3264: async def cb_set(cb: CallbackQuery, state: FSMContext):
-handlers.py:3269: @admin_router.callback_query(F.data == "s:proof")
-handlers.py:3270: async def s_proof(cb: CallbackQuery):
-handlers.py:3276: @admin_router.callback_query(F.data == "s:gonly")
-handlers.py:3277: async def s_gonly(cb: CallbackQuery):
-handlers.py:3283: @admin_router.callback_query(F.data == "s:toggle")
-handlers.py:3284: async def s_toggle(cb: CallbackQuery):
-handlers.py:3290: @admin_router.callback_query(F.data == "s:cool")
-handlers.py:3291: async def s_cool(cb: CallbackQuery, state: FSMContext):
-handlers.py:3299: @admin_router.callback_query(F.data == "s:group")
-handlers.py:3300: async def s_group(cb: CallbackQuery, state: FSMContext):
-handlers.py:3307: @admin_router.callback_query(F.data == "s:link")
-handlers.py:3308: async def s_link(cb: CallbackQuery, state: FSMContext):
-handlers.py:3316: @admin_router.message(Command("esporta"))
-handlers.py:3317: async def export_cmd(msg: Message, state: FSMContext):
-handlers.py:3327: @admin_router.callback_query(F.data == "a:exp")
-handlers.py:3328: async def cb_exp(cb: CallbackQuery):
-handlers.py:3338: @admin_router.message(StateFilter(None), F.chat.type == "private",
-handlers.py:3340: async def freeform(msg: Message, state: FSMContext):
-handlers.py:3347: @admin_router.message(Ask.wait, F.text | F.photo)
-handlers.py:3348: async def ask_input(msg: Message, state: FSMContext):
-handlers.py:3420: @admin_router.callback_query(F.data.startswith("a:"))
-handlers.py:3421: async def cb_fallback_a(cb: CallbackQuery):
-handlers.py:3424: @admin_router.callback_query(F.data.startswith("s:"))
-handlers.py:3425: async def cb_fallback_s(cb: CallbackQuery):
-handlers.py:3428: @admin_router.callback_query(F.data.startswith("o:"))
-handlers.py:3429: async def cb_fallback_o(cb: CallbackQuery):
+handlers.py:1465: @admin_router.message(Command("admin"))
+handlers.py:1466: async def panel(msg: Message, state: FSMContext):
+handlers.py:1471: @admin_router.message(Command("stato"))
+handlers.py:1472: async def stato_cmd(msg: Message, bot: Bot, state: FSMContext):
+handlers.py:1477: @admin_router.callback_query(F.data == "a:stato")
+handlers.py:1478: async def cb_stato(cb: CallbackQuery, bot: Bot):
+handlers.py:1483: @admin_router.message(Command("comandi"))
+handlers.py:1484: async def comandi_cmd(msg: Message, state: FSMContext):
+handlers.py:1488: @admin_router.message(Command("verifica"))
+handlers.py:1489: async def verifica_cmd(msg: Message, bot: Bot):
+handlers.py:1492: @admin_router.message(Command("deverifica"))
+handlers.py:1493: async def deverifica_cmd(msg: Message):
+handlers.py:1498: @admin_router.callback_query(F.data == "a:verify")
+handlers.py:1499: async def cb_verify(cb: CallbackQuery, bot: Bot):
+handlers.py:1503: @admin_router.callback_query(F.data == "a:menu")
+handlers.py:1504: async def cb_menu(cb: CallbackQuery, state: FSMContext):
+handlers.py:1511: @admin_router.callback_query(F.data == "a:stats")
+handlers.py:1512: async def cb_stats(cb: CallbackQuery):
+handlers.py:1516: @admin_router.callback_query(F.data == "a:comandi")
+handlers.py:1517: async def cb_comandi(cb: CallbackQuery):
+handlers.py:1521: @admin_router.callback_query(F.data == "a:reload")
+handlers.py:1522: async def cb_reload(cb: CallbackQuery, bot: Bot):
+handlers.py:1529: @admin_router.callback_query(F.data == "a:users")
+handlers.py:1530: async def cb_users(cb: CallbackQuery, state: FSMContext):
+handlers.py:1537: @admin_router.callback_query(F.data == "a:revoca")
+handlers.py:1538: async def cb_revoca(cb: CallbackQuery, state: FSMContext):
+handlers.py:1545: @admin_router.callback_query(F.data == "a:reset")
+handlers.py:1546: async def cb_reset(cb: CallbackQuery, state: FSMContext):
+handlers.py:1553: @admin_router.callback_query(F.data == "a:admin_add")
+handlers.py:1554: async def cb_admin_add(cb: CallbackQuery, state: FSMContext):
+handlers.py:1563: @admin_router.callback_query(F.data == "a:admin_del")
+handlers.py:1564: async def cb_admin_del(cb: CallbackQuery, state: FSMContext):
+handlers.py:1571: @admin_router.callback_query(F.data == "a:toggle")
+handlers.py:1572: async def cb_toggle(cb: CallbackQuery):
+handlers.py:1579: async def _fascia_kbd():
+handlers.py:1593: async def _fascia_testo():
+handlers.py:1600: async def _mostra_fascia(target, edit):
+handlers.py:1608: @admin_router.message(Command("orario"))
+handlers.py:1609: async def orario_cmd(msg: Message, state: FSMContext):
+handlers.py:1613: @admin_router.callback_query(F.data == "a:orario")
+handlers.py:1614: async def cb_orario(cb: CallbackQuery, state: FSMContext):
+handlers.py:1619: @admin_router.callback_query(F.data == "o:toggle")
+handlers.py:1620: async def cb_orario_toggle(cb: CallbackQuery):
+handlers.py:1627: @admin_router.callback_query(F.data == "o:totale")
+handlers.py:1628: async def cb_orario_totale(cb: CallbackQuery):
+handlers.py:1636: @admin_router.message(Command("silenzio"))
+handlers.py:1637: async def silenzio_cmd(msg: Message, state: FSMContext):
+handlers.py:1649: @admin_router.callback_query(F.data == "o:da")
+handlers.py:1650: async def cb_orario_da(cb: CallbackQuery, state: FSMContext):
+handlers.py:1658: @admin_router.callback_query(F.data == "o:a")
+handlers.py:1659: async def cb_orario_a(cb: CallbackQuery, state: FSMContext):
+handlers.py:1667: @admin_router.callback_query(F.data.startswith("o:f:"))
+handlers.py:1668: async def cb_orario_flag(cb: CallbackQuery):
+handlers.py:1679: async def _salva_orario(msg, state, chiave):
+handlers.py:1693: @admin_router.message(SetTxt.sil_da)
+handlers.py:1694: async def set_sil_da(msg: Message, state: FSMContext):
+handlers.py:1697: @admin_router.message(SetTxt.sil_a)
+handlers.py:1698: async def set_sil_a(msg: Message, state: FSMContext):
+handlers.py:1728: async def _frasi_kb():
+handlers.py:1737: async def _frasi_text():
+handlers.py:1765: @admin_router.callback_query(F.data == "a:frasi")
+handlers.py:1766: async def cb_frasi(cb: CallbackQuery, state: FSMContext):
+handlers.py:1771: @admin_router.callback_query(F.data.startswith("f:"))
+handlers.py:1772: async def cb_frase(cb: CallbackQuery, state: FSMContext):
+handlers.py:1796: @admin_router.message(StateFilter(
+handlers.py:1800: async def set_frase(msg: Message, state: FSMContext):
+handlers.py:1817: @admin_router.message(SetTxt.minuti)
+handlers.py:1818: async def set_minuti(msg: Message, state: FSMContext):
+handlers.py:1834: async def _pun_text():
+handlers.py:1850: async def _pun_kb():
+handlers.py:1861: @admin_router.callback_query(F.data == "a:pun")
+handlers.py:1862: async def cb_pun(cb: CallbackQuery, state: FSMContext):
+handlers.py:1867: @admin_router.callback_query(F.data.startswith("pun:"))
+handlers.py:1868: async def cb_pun_act(cb: CallbackQuery, state: FSMContext):
+handlers.py:1919: @admin_router.message(SetTxt.punizione)
+handlers.py:1920: async def set_punizione(msg: Message, state: FSMContext):
+handlers.py:1932: @admin_router.message(SetTxt.pun_gruppo)
+handlers.py:1933: async def set_pun_gruppo(msg: Message, state: FSMContext):
+handlers.py:1941: @admin_router.message(SetTxt.pun_admin)
+handlers.py:1942: async def set_pun_admin(msg: Message, state: FSMContext):
+handlers.py:1951: async def _joke_text():
+handlers.py:1967: async def _joke_kb():
+handlers.py:1979: @admin_router.callback_query(F.data == "a:joke")
+handlers.py:1980: async def cb_joke(cb: CallbackQuery, state: FSMContext):
+handlers.py:1985: @admin_router.callback_query(F.data.startswith("j:"))
+handlers.py:1986: async def cb_joke_act(cb: CallbackQuery, state: FSMContext):
+handlers.py:2017: @admin_router.message(SetTxt.joke_testo)
+handlers.py:2018: async def set_joke_testo(msg: Message, state: FSMContext):
+handlers.py:2026: @admin_router.message(SetTxt.joke_api)
+handlers.py:2027: async def set_joke_api(msg: Message, state: FSMContext):
+handlers.py:2038: @admin_router.message(Command("elenco"))
+handlers.py:2039: async def elenco_cmd(msg: Message, state: FSMContext):
+handlers.py:2045: @admin_router.message(Command("bannati"))
+handlers.py:2046: async def bannati_cmd(msg: Message, state: FSMContext):
+handlers.py:2071: def _log_txt(righe):
+handlers.py:2083: async def _manda_log(target):
+handlers.py:2090: @admin_router.message(Command("log"))
+handlers.py:2091: async def log_cmd(msg: Message):
+handlers.py:2094: @admin_router.callback_query(F.data == "a:log")
+handlers.py:2095: async def cb_log(cb: CallbackQuery):
+handlers.py:2101: @admin_router.message(Command("aggiungi"))
+handlers.py:2102: async def add_cmd(msg: Message, state: FSMContext):
+handlers.py:2106: @admin_router.callback_query(F.data == "a:add")
+handlers.py:2107: async def cb_add(cb: CallbackQuery, state: FSMContext):
+handlers.py:2130: @admin_router.callback_query(F.data == "a:cancel")
+handlers.py:2131: async def add_cancel(cb: CallbackQuery, state: FSMContext):
+handlers.py:2137: @admin_router.callback_query(F.data.startswith("a:b:"))
+handlers.py:2138: async def cb_back(cb: CallbackQuery, state: FSMContext):
+handlers.py:2192: @admin_router.callback_query(F.data.startswith("a:k:"))
+handlers.py:2193: async def cb_kind(cb: CallbackQuery, state: FSMContext):
+handlers.py:2216: async def _ask_confirm(target, state: FSMContext, item):
+handlers.py:2243: async def _mostra_multiplo(target, state: FSMContext, kind, items):
+handlers.py:2259: @admin_router.message(Add.m3u, F.text)
+handlers.py:2260: async def add_m3u(msg: Message, state: FSMContext):
+handlers.py:2269: @admin_router.message(Add.x_server, F.text)
+handlers.py:2270: async def add_x_server(msg: Message, state: FSMContext):
+handlers.py:2287: @admin_router.message(Add.x_user, F.text)
+handlers.py:2288: async def add_x_user(msg: Message, state: FSMContext):
+handlers.py:2297: @admin_router.message(Add.x_pass, F.text)
+handlers.py:2298: async def add_x_pass(msg: Message, state: FSMContext):
+handlers.py:2313: @admin_router.message(Add.s_portal, F.text)
+handlers.py:2314: async def add_s_portal(msg: Message, state: FSMContext):
+handlers.py:2332: @admin_router.message(Add.s_mac, F.text)
+handlers.py:2333: async def add_s_mac(msg: Message, state: FSMContext):
+handlers.py:2347: @admin_router.message(StateFilter(Add.m3u, Add.x_server, Add.x_user, Add.x_pass,
+handlers.py:2349: async def add_foto_reject(msg: Message):
+handlers.py:2354: @admin_router.message(Add.confirm, F.text)
+handlers.py:2355: async def confirm_text(msg: Message, state: FSMContext):
+handlers.py:2373: @admin_router.callback_query(F.data.startswith("a:mok:"))
+handlers.py:2374: async def multi_ok(cb: CallbackQuery, state: FSMContext):
+handlers.py:2391: @admin_router.callback_query(F.data.startswith("a:mredo:"))
+handlers.py:2392: async def multi_redo(cb: CallbackQuery, state: FSMContext):
+handlers.py:2408: @admin_router.callback_query(F.data.startswith("a:ok:"))
+handlers.py:2409: async def add_confirm(cb: CallbackQuery, state: FSMContext):
+handlers.py:2438: @admin_router.callback_query(F.data.startswith("a:force:"))
+handlers.py:2439: async def add_force(cb: CallbackQuery, state: FSMContext):
+handlers.py:2456: def _bulk_line(n, it):
+handlers.py:2469: def _bulk_summary(cid):
+handlers.py:2496: def _bulk_page(cid, page):
+handlers.py:2528: @admin_router.message(Add.bulk, F.document | F.photo | F.text)
+handlers.py:2529: async def bulk_input(msg: Message, state: FSMContext):
+handlers.py:2584: @admin_router.callback_query(F.data.startswith("a:bsel:"))
+handlers.py:2585: async def bulk_sel(cb: CallbackQuery):
+handlers.py:2593: @admin_router.callback_query(F.data.startswith("a:bpg:"))
+handlers.py:2594: async def bulk_page(cb: CallbackQuery):
+handlers.py:2602: @admin_router.callback_query(F.data.startswith("a:btg:"))
+handlers.py:2603: async def bulk_toggle(cb: CallbackQuery):
+handlers.py:2617: @admin_router.callback_query(F.data.startswith("a:ball:"))
+handlers.py:2618: async def bulk_back(cb: CallbackQuery):
+handlers.py:2626: async def _bulk_test(msg, ids):
+handlers.py:2653: @admin_router.callback_query(F.data.startswith("a:bok:"))
+handlers.py:2654: async def bulk_confirm(cb: CallbackQuery, state: FSMContext):
+handlers.py:2675: @admin_router.message(Command("annulla"))
+handlers.py:2676: async def cancel_cmd(msg: Message, state: FSMContext):
+handlers.py:2683: @admin_router.message(Command("liberi"))
+handlers.py:2684: async def free_cmd(msg: Message, state: FSMContext):
+handlers.py:2704: @admin_router.callback_query(F.data == "a:free")
+handlers.py:2705: async def cb_free(cb: CallbackQuery):
+handlers.py:2709: async def _show_free(cb, kind, page):
+handlers.py:2764: @admin_router.callback_query(F.data.in_({"a:freem3u", "a:freextream",
+handlers.py:2766: async def cb_free_kind(cb: CallbackQuery):
+handlers.py:2772: @admin_router.callback_query(F.data.startswith("a:fp:"))
+handlers.py:2773: async def cb_free_page(cb: CallbackQuery):
+handlers.py:2778: @admin_router.callback_query(F.data.startswith("a:dtg:"))
+handlers.py:2779: async def cb_del_toggle(cb: CallbackQuery):
+handlers.py:2789: @admin_router.callback_query(F.data.startswith("a:ddel:"))
+handlers.py:2790: async def cb_del_selected(cb: CallbackQuery):
+handlers.py:2813: def _stato_corto(r):
+handlers.py:2824: async def _hist(target, filtro="all", page=0, edit=False):
+handlers.py:2896: @admin_router.message(Command("assegnazioni"))
+handlers.py:2897: async def hist_cmd(msg: Message, state: FSMContext):
+handlers.py:2904: @admin_router.callback_query(F.data == "a:hist")
+handlers.py:2905: async def cb_hist(cb: CallbackQuery):
+handlers.py:2910: @admin_router.callback_query(F.data.startswith("a:hist:"))
+handlers.py:2911: async def cb_hist_page(cb: CallbackQuery):
+handlers.py:2925: @admin_router.callback_query(F.data.startswith("a:rev:"))
+handlers.py:2926: async def revoke_cb(cb: CallbackQuery):
+handlers.py:2942: @admin_router.message(Command("revoca"))
+handlers.py:2943: async def revoca_cmd(msg: Message, state: FSMContext):
+handlers.py:2957: @admin_router.message(Command("utenti"))
+handlers.py:2958: async def users_cmd(msg: Message, state: FSMContext):
+handlers.py:2968: async def _show_users(msg, q):
+handlers.py:2990: @admin_router.callback_query(F.data.startswith("u:ban:"))
+handlers.py:2991: async def cb_ban(cb: CallbackQuery):
+handlers.py:3007: @admin_router.callback_query(F.data.startswith("u:unban:"))
+handlers.py:3008: async def cb_unban(cb: CallbackQuery):
+handlers.py:3022: @admin_router.message(Command("ban"))
+handlers.py:3023: async def ban_cmd(msg: Message, state: FSMContext):
+handlers.py:3040: @admin_router.message(Command("unban"))
+handlers.py:3041: async def unban_cmd(msg: Message, state: FSMContext):
+handlers.py:3056: @admin_router.message(Command("reset"))
+handlers.py:3057: async def reset_cmd(msg: Message, state: FSMContext):
+handlers.py:3073: async def _add_by(msg, raw):
+handlers.py:3090: async def _del_by(msg, raw):
+handlers.py:3107: @admin_router.message(Command("admin_add"))
+handlers.py:3108: async def admin_add(msg: Message, state: FSMContext):
+handlers.py:3120: @admin_router.message(Command("admin_del"))
+handlers.py:3121: async def admin_del(msg: Message, state: FSMContext):
+handlers.py:3131: async def _show_admins(cb):
+handlers.py:3161: @admin_router.callback_query(F.data == "a:alladmins")
+handlers.py:3162: async def cb_alladmins(cb: CallbackQuery):
+handlers.py:3166: @admin_router.callback_query(F.data.startswith("a:rmadmin:"))
+handlers.py:3167: async def cb_rmadmin(cb: CallbackQuery):
+handlers.py:3180: @admin_router.callback_query(F.data.startswith("a:rmname:"))
+handlers.py:3181: async def cb_rmname(cb: CallbackQuery):
+handlers.py:3191: @admin_router.callback_query(F.data.startswith("a:rmname:"))
+handlers.py:3192: async def cb_rmname(cb: CallbackQuery):
+handlers.py:3201: @admin_router.message(Command("cooldown"))
+handlers.py:3202: async def cooldown_cmd(msg: Message, state: FSMContext):
+handlers.py:3219: @admin_router.message(Command("setgroup"))
+handlers.py:3220: async def setgroup_cmd(msg: Message, state: FSMContext):
+handlers.py:3238: @admin_router.message(Command("setlink"))
+handlers.py:3239: async def setlink_cmd(msg: Message, state: FSMContext):
+handlers.py:3250: @admin_router.message(Command("toggle"))
+handlers.py:3251: async def toggle_cmd(msg: Message, state: FSMContext):
+handlers.py:3258: async def _settings_kb():
+handlers.py:3270: @admin_router.callback_query(F.data == "a:set")
+handlers.py:3271: async def cb_set(cb: CallbackQuery, state: FSMContext):
+handlers.py:3276: @admin_router.callback_query(F.data == "s:proof")
+handlers.py:3277: async def s_proof(cb: CallbackQuery):
+handlers.py:3283: @admin_router.callback_query(F.data == "s:gonly")
+handlers.py:3284: async def s_gonly(cb: CallbackQuery):
+handlers.py:3290: @admin_router.callback_query(F.data == "s:toggle")
+handlers.py:3291: async def s_toggle(cb: CallbackQuery):
+handlers.py:3297: @admin_router.callback_query(F.data == "s:cool")
+handlers.py:3298: async def s_cool(cb: CallbackQuery, state: FSMContext):
+handlers.py:3306: @admin_router.callback_query(F.data == "s:group")
+handlers.py:3307: async def s_group(cb: CallbackQuery, state: FSMContext):
+handlers.py:3314: @admin_router.callback_query(F.data == "s:link")
+handlers.py:3315: async def s_link(cb: CallbackQuery, state: FSMContext):
+handlers.py:3323: @admin_router.message(Command("esporta"))
+handlers.py:3324: async def export_cmd(msg: Message, state: FSMContext):
+handlers.py:3334: @admin_router.callback_query(F.data == "a:exp")
+handlers.py:3335: async def cb_exp(cb: CallbackQuery):
+handlers.py:3345: @admin_router.message(StateFilter(None), F.chat.type == "private",
+handlers.py:3347: async def freeform(msg: Message, state: FSMContext):
+handlers.py:3354: @admin_router.message(Ask.wait, F.text | F.photo)
+handlers.py:3355: async def ask_input(msg: Message, state: FSMContext):
+handlers.py:3427: @admin_router.callback_query(F.data.startswith("a:"))
+handlers.py:3428: async def cb_fallback_a(cb: CallbackQuery):
+handlers.py:3431: @admin_router.callback_query(F.data.startswith("s:"))
+handlers.py:3432: async def cb_fallback_s(cb: CallbackQuery):
+handlers.py:3435: @admin_router.callback_query(F.data.startswith("o:"))
+handlers.py:3436: async def cb_fallback_o(cb: CallbackQuery):
 orario.py:34: def _minuti(testo):
 orario.py:45: def hhmm(minuti):
 orario.py:50: def normalizza(testo):
