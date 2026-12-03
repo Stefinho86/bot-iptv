@@ -6,8 +6,8 @@ async def cb_get(cb: CallbackQuery, bot: Bot):
     if cb.message.chat.type == "private":
         await cb.answer("Preparo la lista...")
         try:
-            return await _avvio_consegna(cb.message, cb.from_user, bot,
-                                         await kb.is_admin_cb(cb))
+            return await deliver(cb.message, cb.from_user, bot,
+                                 await kb.is_admin_cb(cb))
         except Exception as e:
             traceback.print_exc()
             try:
