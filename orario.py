@@ -5,6 +5,7 @@ vengono cancellati dal bot di sicurezza. I ringraziamenti però vengono letti e
 registrati lo stesso: la conferma parte in privato.
 """
 
+import asyncio
 import datetime as dt
 import re
 from zoneinfo import ZoneInfo
@@ -52,6 +53,15 @@ def normalizza(testo):
     return hhmm(m) if m is not None else None
 
 
+def _valida(da, a):
+    d, f = _minuti(da), _minuti(a)
+    if d is None or f is None:
+        return "Orario non valido, usa HH:MM."
+    if d == f:
+        return "Inizio e fine uguali: la fascia coprirebbe l'intera giornata."
+    return ""
+
+
 async def impostazioni():
     acceso = await db.get_int("silenzio_on") == 1
     da = normalizza(await db.get_setting("silenzio_da")) or "00:00"
@@ -76,9 +86,12 @@ async def attiva(quando=None):
     acceso, da, a = await impostazioni()
     if not acceso:
         return False
-    if _valida(da, a):
-        return False
     return _in_finestra(quando or dt.datetime.now(dt.timezone.utc), da, a)
+
+
+async def in_finestra(momento=None):
+    """True se adesso cade nella fascia attiva."""
+    return await attiva(momento)
 
 
 async def consenti(chiave):
@@ -90,6 +103,25 @@ async def consenti(chiave):
         if valore not in (None, ""):
             return valore == "1"
     return True
+
+
+async def silenzio():
+    return await db.get_int("sil_totale") == 1
+
+
+async def conferma_privato():
+    if await silenzio():
+        return False
+    return await consenti("sil_p_conferme")
+
+
+async def sospendi_punizioni():
+    return await consenti("sil_n_punizioni")
+
+
+async def attesa_riapertura():
+    while await attiva():
+        await asyncio.sleep(60)
 
 
 def stato_breve(acceso, da, a):
@@ -132,13 +164,22 @@ async def testo():
     adesso = dt.datetime.now(dt.timezone.utc)
     ora = adesso.astimezone(ROMA).strftime("%H:%M")
     stato = _stato_esteso(acceso, da, a, adesso)
-    return "\n".join([
+    righe = [
         "<b>🌙 Fascia silenzio</b>",
         "",
         f"{stato} Ora di Roma: <b>{ora}</b>.",
         "",
         "Dentro la finestra il bot non scrive nel gruppo, perché lì i messaggi",
         "vengono cancellati dal bot di sicurezza.",
+    ]
+    if await silenzio():
+        righe += [
+            "",
+            "🔕 <b>SILENZIO TOTALE ATTIVO</b>: solo gli admin passano.",
+            "Utenti senza liste né risposte, gli interruttori qui sotto",
+            "restano salvati e tornano attivi quando lo togli.",
+        ]
+    righe += [
         "",
         "<b>Cosa resta sempre attivo</b>",
         "• i ringraziamenti vengono letti e registrati;",
@@ -149,16 +190,8 @@ async def testo():
         "🟢 ammesso · 🔴 bloccato.",
         "",
         f"Finestra: <code>{da}</code> → <code>{a}</code> (ora di Roma)",
-    ])
-
-
-def _valida(da, a):
-    d, f = _minuti(da), _minuti(a)
-    if d is None or f is None:
-        return "Orario non valido, usa HH:MM."
-    if d == f:
-        return "Inizio e fine uguali: la fascia coprirebbe l'intera giornata."
-    return ""
+    ]
+    return "\n".join(righe)
 
 
 async def salva(da, a):
