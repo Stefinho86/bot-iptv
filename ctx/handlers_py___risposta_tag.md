@@ -11,4 +11,5 @@ async def _risposta_tag(msg, nome=None):
     await _rispondi(msg, f"{battuta}\n\n{coda}",
                     uid=msg.from_user.id if msg.from_user else None)
     return True
+
 ```
