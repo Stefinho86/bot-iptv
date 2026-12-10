@@ -442,19 +442,24 @@ handlers.py:3435: async def cb_fallback_o(cb: CallbackQuery):
 handlers.py:3438: async def _pausa_text(name=""):
 handlers.py:3449: async def _risposta_tag(msg, nome=None):
 handlers.py:3460: async def _rispondi(msg, testo, kbd=None, foto=None, uid=None):
-orario.py:34: def _minuti(testo):
-orario.py:45: def hhmm(minuti):
-orario.py:50: def normalizza(testo):
-orario.py:55: async def impostazioni():
-orario.py:62: def _in_finestra(quando, da, a):
-orario.py:75: async def attiva(quando=None):
-orario.py:84: async def consenti(chiave):
-orario.py:95: def stato_breve(acceso, da, a):
-orario.py:99: def _stato_esteso(acceso, da, a, adesso):
-orario.py:107: async def kb():
-orario.py:130: async def testo():
-orario.py:155: def _valida(da, a):
-orario.py:164: async def salva(da, a):
+orario.py:35: def _minuti(testo):
+orario.py:46: def hhmm(minuti):
+orario.py:51: def normalizza(testo):
+orario.py:56: def _valida(da, a):
+orario.py:65: async def impostazioni():
+orario.py:72: def _in_finestra(quando, da, a):
+orario.py:85: async def attiva(quando=None):
+orario.py:92: async def in_finestra(momento=None):
+orario.py:97: async def consenti(chiave):
+orario.py:108: async def silenzio():
+orario.py:112: async def conferma_privato():
+orario.py:118: async def sospendi_punizioni():
+orario.py:122: async def attesa_riapertura():
+orario.py:127: def stato_breve(acceso, da, a):
+orario.py:131: def _stato_esteso(acceso, da, a, adesso):
+orario.py:139: async def kb():
+orario.py:162: async def testo():
+orario.py:197: async def salva(da, a):
 classificatore.py:33: def _foto(msg):
 classificatore.py:42: def _risposta_al_bot(msg, bot_id):
 classificatore.py:50: async def _menziona(msg, bot, testo):
